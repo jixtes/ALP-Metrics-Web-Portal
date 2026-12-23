@@ -1,3 +1,4 @@
+import DataFileButton from "./DataFileButton";
 import { useEffect, useRef, useState } from "react";
 import PipelineVersionSelect from "./components/PipelineVersionSelect.jsx";
 import { groupProjectFiles } from "./dataFiles.js";
@@ -3789,11 +3790,7 @@ function App() {
                               </td>
                               <td data-label="Link">
                                 {item.web_url ? (
-                                  <a className="sharepoint-link-button" href={item.web_url} target="_blank" rel="noreferrer">
-                                    <span className="sharepoint-link-mark" aria-hidden="true">
-                                    </span>
-                                    {item.pipeline_version === "V2" ? "Open data file" : "Open in SharePoint"}
-                                  </a>
+                                  <DataFileButton item={item} />
                                 ) : (
                                   "N/A"
                                 )}

@@ -2096,3 +2096,47 @@ tbody tr:hover,
   cursor: pointer;
 }
 .powerbi-auto-refresh input { margin: 0; }
+
+.sharepoint-link-button {
+  cursor: pointer;
+}
+
+.file-privacy {
+  width: min(30rem, 92vw);
+  padding: clamp(18px, 4vw, 28px);
+  border: none;
+  border-radius: 18px;
+  color: #132120;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.file-privacy::backdrop {
+  background: rgba(10, 30, 28, 0.58);
+}
+
+.file-privacy h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.file-privacy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.file-privacy-actions button {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
