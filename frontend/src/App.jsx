@@ -50,8 +50,12 @@ const uploadColumns = [
 
 let powerBIClientPromise;
 
+function isAutomaticRun(run) {
+  return !run?.triggered_by_email && ["Automatic schedule", "Automatic update"].includes(run?.triggered_by_name);
+}
+
 function pipelineRunUser(run) {
-  if (!run?.triggered_by_email && ["Automatic schedule", "Automatic update"].includes(run?.triggered_by_name)) {
+  if (isAutomaticRun(run)) {
     return t("Auto update");
   }
   return run?.triggered_by_name || run?.triggered_by_email || t("N/A");
@@ -3437,7 +3441,9 @@ function App() {
             {isUpdating ? t("Updating...") : t("Update data")}
           </button>
           <p className="run-meta">
-            {t("Last updated by:")} {pipelineRunUser(selectedPipelineRun)}
+            {isAutomaticRun(selectedPipelineRun)
+              ? t("Last updated by: Auto update")
+              : <>{t("Last updated by:")} {pipelineRunUser(selectedPipelineRun)}</>}
           </p>
           <p className="run-meta">
             {t("Last checked at:")}{" "}
