@@ -39,6 +39,7 @@ class Role(db.Model, fsqla.FsRoleMixin):
 
 
 class User(db.Model, fsqla.FsUserMixin):
+    preferred_language = db.Column(db.String(10), nullable=True)
     full_name = db.Column(db.String(255), nullable=True)
     allowed_project_refs_json = db.Column(db.Text, nullable=False, default="[]")
 
@@ -251,6 +252,17 @@ def register_auth_routes(app: Flask, user_datastore: SQLAlchemyUserDatastore) ->
     def auth_profile():
         return jsonify({"user": _serialize_user(current_user)})
 
+    @app.patch("/api/auth/language")
+    @auth_required("session")
+    def update_language():
+        _require_csrf()
+        payload = request.get_json(silent=True) or {}
+        if not isinstance(payload, dict) or payload.get("preferredLanguage") not in ("en", "fr"):
+            return jsonify({"error": "Unsupported language."}), 400
+        current_user.preferred_language = payload["preferredLanguage"]
+        db.session.commit()
+        return jsonify({"user": _serialize_user(current_user)})
+
     @app.patch("/api/auth/profile")
     @auth_required("session")
     def update_auth_profile():
@@ -432,6 +444,9 @@ def register_auth_routes(app: Flask, user_datastore: SQLAlchemyUserDatastore) ->
         payload = request.get_json(silent=True) or {}
         email = str(payload.get("email", "")).strip().lower()
         full_name = str(payload.get("fullName", "")).strip() or None
+        language = payload.get("preferredLanguage", None)
+        if language not in (None, "en", "fr"):
+            return jsonify({"error": "Unsupported language."}), 400
         role_name = str(payload.get("role", "viewer")).strip().lower() or "viewer"
         password = str(payload.get("password", ""))
 
@@ -456,6 +471,7 @@ def register_auth_routes(app: Flask, user_datastore: SQLAlchemyUserDatastore) ->
             active=True,
             roles=[role],
             full_name=full_name,
+            preferred_language=language,
             allowed_project_refs_json=json.dumps(_clean_string_list(payload.get("allowedProjectRefs"))),
         )
         db.session.commit()
@@ -486,6 +502,9 @@ def register_auth_routes(app: Flask, user_datastore: SQLAlchemyUserDatastore) ->
         payload = request.get_json(silent=True) or {}
         email = str(payload.get("email", user.email or "")).strip().lower()
         full_name = str(payload.get("fullName", user.full_name or "")).strip() or None
+        language = payload.get("preferredLanguage", user.preferred_language)
+        if language not in (None, "en", "fr"):
+            return jsonify({"error": "Unsupported language."}), 400
         role_name = str(payload.get("role", _primary_role(user).name if _primary_role(user) else "")).strip().lower()
 
         if not email:
@@ -504,6 +523,7 @@ def register_auth_routes(app: Flask, user_datastore: SQLAlchemyUserDatastore) ->
         role_changed = {assigned.id for assigned in user.roles} != {role.id}
         user.email = email
         user.full_name = full_name
+        user.preferred_language = language
         user.roles = [role]
         user.allowed_project_refs_json = json.dumps(_clean_string_list(payload.get("allowedProjectRefs")))
         if role_changed:
@@ -671,6 +691,7 @@ def _serialize_user(user: User | None) -> dict | None:
         "id": user.id,
         "email": user.email,
         "fullName": user.full_name,
+        "preferredLanguage": user.preferred_language,
         "roles": sorted(role.name for role in user.roles),
         "primaryRole": primary_role.name if primary_role else None,
         "uploadScope": primary_role.upload_scope if primary_role else "all",
@@ -758,6 +779,8 @@ def _ensure_auth_schema() -> None:
         row[1]
         for row in db.session.execute(text("PRAGMA table_info(user)")).fetchall()
     }
+    if "preferred_language" not in user_columns:
+        db.session.execute(text("ALTER TABLE user ADD COLUMN preferred_language VARCHAR(10)"))
     if "allowed_project_refs_json" not in user_columns:
         db.session.execute(text("ALTER TABLE user ADD COLUMN allowed_project_refs_json TEXT NOT NULL DEFAULT '[]'"))
         db.session.execute(text("UPDATE user SET allowed_project_refs_json = '[]' WHERE allowed_project_refs_json IS NULL"))

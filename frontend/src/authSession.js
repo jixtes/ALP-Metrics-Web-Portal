@@ -18,7 +18,7 @@ export function getPortalPath(user, currentPath = "/") {
 
 // Reload the page when access changes so cached data, requests and embedded
 // report tokens all start again under the current server-side permissions.
-export function createAccessMonitor({ user, loadSession, onAccessChange }) {
+export function createAccessMonitor({ user, loadSession, onAccessChange, onLanguageChange }) {
   const initialKey = sessionAccessKey(user);
   let disposed = false;
   let pending = false;
@@ -36,6 +36,8 @@ export function createAccessMonitor({ user, loadSession, onAccessChange }) {
         if (sessionAccessKey(nextUser) !== initialKey) {
           changed = true;
           onAccessChange(nextUser);
+        } else if (nextUser?.preferredLanguage !== user?.preferredLanguage) {
+          onLanguageChange?.(nextUser?.preferredLanguage);
         }
       } catch {
         // A transient network error must not interrupt the user's session.

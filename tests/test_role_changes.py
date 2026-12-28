@@ -61,6 +61,30 @@ class RoleChangeTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 200)
 
+    @patch("backend.auth.send_password_reset_email", return_value=None)
+    def test_create_user_with_language(self, _send_email):
+        with patch("backend.auth._serialize_email_result", return_value={}):
+            response = self.administrator.post("/api/admin/users", json={
+                "email": "new@example.com", "password": "role-test-password",
+                "role": "restricted", "preferredLanguage": "fr",
+            })
+        self.assertEqual(response.status_code, 201)
+        self.login(self.user, "new@example.com")
+        self.assertEqual(self.session_user()["preferredLanguage"], "fr")
+
+    def test_language_preference(self):
+        self.assertIsNone(self.session_user()["preferredLanguage"])
+        path = f"/api/admin/users/{self.user_id}"
+        self.assertEqual(self.user.patch(path, json={"preferredLanguage": "fr"}).status_code, 403)
+        response = self.administrator.patch(path, json={"preferredLanguage": "fr"})
+        self.assertFalse(response.get_json()["sessionsReset"])
+        self.assertEqual(self.session_user()["preferredLanguage"], "fr")
+        self.assertEqual(self.administrator.patch(path, json={"preferredLanguage": "xx"}).status_code, 400)
+        self.assertEqual(self.user.patch("/api/auth/language", json={"preferredLanguage": "xx"}).status_code, 400)
+        self.assertEqual(self.user.patch("/api/auth/language", json={"preferredLanguage": "en"}).status_code, 200)
+        self.administrator.patch(path, json={"fullName": "Test"})
+        self.assertEqual(self.session_user()["preferredLanguage"], "en")
+
     def change_role(self, role):
         response = self.administrator.patch(f"/api/admin/users/{self.user_id}", json={
             "role": role, "allowedProjectRefs": ["old-project"],

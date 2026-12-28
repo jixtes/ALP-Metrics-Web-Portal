@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import { applyLanguage, languages, locale, serverMessage, t } from "./i18n";
+import LanguageSelect from "./components/LanguageSelect";
 import DataFileButton from "./DataFileButton";
 import { useEffect, useRef, useState } from "react";
 import PipelineVersionSelect from "./components/PipelineVersionSelect.jsx";
@@ -49,9 +52,9 @@ let powerBIClientPromise;
 
 function pipelineRunUser(run) {
   if (!run?.triggered_by_email && ["Automatic schedule", "Automatic update"].includes(run?.triggered_by_name)) {
-    return "Auto update";
+    return t("Auto update");
   }
-  return run?.triggered_by_name || run?.triggered_by_email || "N/A";
+  return run?.triggered_by_name || run?.triggered_by_email || t("N/A");
 }
 
 function successfulRefreshTime(latestRefresh, confirmedAt) {
@@ -62,7 +65,7 @@ function successfulRefreshTime(latestRefresh, confirmedAt) {
 
 function formatDate(value) {
   if (!value) {
-    return "N/A";
+    return t("N/A");
   }
 
   const date = new Date(value);
@@ -70,7 +73,7 @@ function formatDate(value) {
     return value;
   }
 
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(locale(), {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
@@ -78,7 +81,7 @@ function formatDate(value) {
 
 function formatDateOnly(value) {
   if (!value) {
-    return "N/A";
+    return t("N/A");
   }
 
   const date = new Date(`${value}T00:00:00`);
@@ -86,14 +89,14 @@ function formatDateOnly(value) {
     return value;
   }
 
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(locale(), {
     dateStyle: "medium",
   }).format(date);
 }
 
 function formatRelativeSubmissionTime(value) {
   if (!value) {
-    return "N/A";
+    return t("N/A");
   }
 
   const date = new Date(value);
@@ -103,20 +106,20 @@ function formatRelativeSubmissionTime(value) {
 
   const elapsedMs = Date.now() - date.getTime();
   if (elapsedMs < 60 * 60 * 1000) {
-    return "just now";
+    return t("just now");
   }
 
   const elapsedHours = Math.floor(elapsedMs / (60 * 60 * 1000));
   if (elapsedHours < 24) {
-    return `${elapsedHours} ${elapsedHours === 1 ? "hour" : "hours"} ago`;
+    return new Intl.RelativeTimeFormat(locale()).format(-elapsedHours, "hour");
   }
 
   const elapsedDays = Math.floor(elapsedHours / 24);
-  return `${elapsedDays} ${elapsedDays === 1 ? "day" : "days"} ago`;
+  return new Intl.RelativeTimeFormat(locale()).format(-elapsedDays, "day");
 }
 
 function formatList(items) {
-  return items.length > 0 ? items.join(", ") : "N/A";
+  return items.length > 0 ? items.join(", ") : t("N/A");
 }
 
 function surveySourceLabel(survey) {
@@ -127,27 +130,27 @@ function surveySourceLabel(survey) {
 
 function formatUploadScope(scope) {
   if (scope === "project_files") {
-    return "Project files";
+    return t("Project files");
   }
-  return scope === "all" ? "Visible" : "Hidden";
+  return scope === "all" ? t("Visible") : t("Hidden");
 }
 
 function uploadStatusDetails(item) {
   const status = String(item.status || "unknown").toLowerCase();
-  const label = item.status || "Unknown";
+  const label = serverMessage(item.status) || t("Unknown");
   if (status === "uploaded") {
-    const message = item.message || "Successfully uploaded";
+    const message = serverMessage(item.message) || t("Successfully uploaded");
     return { icon: "✓", label, message, tone: "uploaded" };
   }
   if (status === "failed") {
-    const message = item.message || "Upload failed";
+    const message = serverMessage(item.message) || t("Upload failed");
     return { icon: "×", label, message, tone: "failed" };
   }
   if (status === "skipped") {
-    const message = item.message || "Upload skipped";
+    const message = serverMessage(item.message) || t("Upload skipped");
     return { icon: "!", label, message, tone: "skipped" };
   }
-  const message = item.message || label;
+  const message = serverMessage(item.message) || label;
   return { icon: "?", label, message, tone: "unknown" };
 }
 
@@ -215,7 +218,7 @@ function getSharePointFolder(item) {
 
 function formatFolderPath(folder) {
   if (!folder || folder === ".") {
-    return "Root folder";
+    return t("Root folder");
   }
 
   return String(folder).split("/").filter(Boolean).join(" › ");
@@ -251,7 +254,7 @@ function loadPowerBIClient() {
       const existingScript = document.querySelector('script[data-powerbi-client="true"]');
       if (existingScript) {
         existingScript.addEventListener("load", () => resolve(window.powerbi), { once: true });
-        existingScript.addEventListener("error", () => reject(new Error("Failed to load Power BI client.")), {
+        existingScript.addEventListener("error", () => reject(new Error(t("Failed to load Power BI client."))), {
           once: true,
         });
         return;
@@ -266,9 +269,9 @@ function loadPowerBIClient() {
           resolve(window.powerbi);
           return;
         }
-        reject(new Error("Power BI client loaded, but the SDK is unavailable."));
+        reject(new Error(t("Power BI client loaded, but the SDK is unavailable.")));
       };
-      script.onerror = () => reject(new Error("Failed to load Power BI client."));
+      script.onerror = () => reject(new Error(t("Failed to load Power BI client.")));
       document.head.appendChild(script);
     });
   }
@@ -345,7 +348,7 @@ function EmbeddedPowerBIReport({ report, renewToken, showLastRefresh = true, isA
       const powerbi = await loadPowerBIClient();
       const models = getPowerBIModels();
       if (!models) {
-        throw new Error("Power BI SDK models are unavailable in the browser.");
+        throw new Error(t("Power BI SDK models are unavailable in the browser."));
       }
       if (isCancelled) return;
 
@@ -421,11 +424,11 @@ function EmbeddedPowerBIReport({ report, renewToken, showLastRefresh = true, isA
     <article className="detail-card powerbi-card" ref={cardRef}>
       <div className="section-heading section-heading-inline">
         <div>
-          <h2>{report.reportName || "Power BI dashboard"}</h2>
+          <h2>{report.reportName || t("Power BI dashboard")}</h2>
         </div>
         <div className="powerbi-heading-actions">
           {showLastRefresh ? <span className="powerbi-refresh-meta" role="status">
-            {isRefreshing ? "Refreshing…" : `Last refresh ${formatDate(latestRefreshAt)}`}
+            {isRefreshing ? t("Refreshing…") : t("Last refresh {{value0}}", { value0: formatDate(latestRefreshAt) })}
           </span> : null}
           <button
             type="button"
@@ -433,7 +436,7 @@ function EmbeddedPowerBIReport({ report, renewToken, showLastRefresh = true, isA
             onClick={handleFullscreenToggle}
             disabled={!document.fullscreenEnabled}
           >
-            {isFullscreen ? "Exit full screen" : "Switch to full screen"}
+            {isFullscreen ? t("Exit full screen") : t("Switch to full screen")}
           </button>
         </div>
       </div>
@@ -464,13 +467,13 @@ function AlpMetricsPortalBrand({ large = false }) {
 
 function BrandingFooter() {
   return (
-    <footer className="brand-footer" aria-label="ALP and IFC footer">
+    <footer className="brand-footer" aria-label={t("ALP and IFC footer")}>
       <div className="brand-footer-inner">
-        <img className="ifc-logo" src={ifcLogo} alt="IFC logo" />
+        <img className="ifc-logo" src={ifcLogo} alt={t("IFC logo")} />
         <span className="brand-footer-divider" aria-hidden="true">
           /
         </span>
-        <img className="alp-logo" src={alpLogo} alt="Agribusiness Leadership Program logo" />
+        <img className="alp-logo" src={alpLogo} alt={t("Agribusiness Leadership Program logo")} />
       </div>
     </footer>
   );
@@ -479,13 +482,13 @@ function BrandingFooter() {
 function toFriendlyLoginError(error) {
   const message = error instanceof Error ? error.message : String(error ?? "");
   if (!message) {
-    return "Unable to sign in right now.";
+    return t("Unable to sign in right now.");
   }
   if (message.includes("expected pattern")) {
-    return "Enter a valid email address.";
+    return t("Enter a valid email address.");
   }
   if (message === "Failed to fetch") {
-    return "Unable to reach the backend right now.";
+    return t("Unable to reach the backend right now.");
   }
   return message;
 }
@@ -514,8 +517,8 @@ function App() {
     autoRefreshJob?.status === "failed" && autoRefreshJob.id === observedRefreshJobId
   );
   const refreshStatusMessage = autoRefreshJob?.active
-    ? `Refreshing ${autoRefreshJob.dashboards?.join(", ") || "dashboards"}…`
-    : "Dashboard refresh failed.";
+    ? t("Refreshing {{value0}}…", { value0: autoRefreshJob.dashboards?.join(", ") || t("dashboards") })
+    : t("Dashboard refresh failed.");
   const [pipelineStatus, setPipelineStatus] = useState(null);
   const [pipelineOutput, setPipelineOutput] = useState("");
   const [pipelineError, setPipelineError] = useState("");
@@ -540,6 +543,42 @@ function App() {
   });
   const [csrfToken, setCsrfToken] = useState("");
   const [authUser, setAuthUser] = useState(null);
+  const { i18n } = useTranslation();
+  const [savingLanguage, setSavingLanguage] = useState(false);
+  const [languageError, setLanguageError] = useState("");
+
+  useEffect(() => {
+    applyLanguage(authUser?.preferredLanguage);
+    setLanguageError("");
+  }, [authUser?.id, authUser?.preferredLanguage]);
+
+  async function changeLanguage(preferredLanguage) {
+    setLanguageError("");
+    if (!authUser) {
+      applyLanguage(preferredLanguage);
+      return;
+    }
+    setSavingLanguage(true);
+    try {
+      const { user } = await apiRequest("/api/auth/language", {
+        method: "PATCH",
+        body: { preferredLanguage },
+      });
+      setAuthUser((current) => current?.id === user.id ? { ...current, preferredLanguage } : current);
+      setUsers((users) => users.map((item) => item.id === user.id ? user : item));
+    } catch (error) {
+      setLanguageError(error.message);
+    } finally {
+      setSavingLanguage(false);
+    }
+  }
+
+  const languagePicker = (
+    <>
+      <LanguageSelect value={i18n.language} onChange={changeLanguage} disabled={savingLanguage} />
+      {languageError && <span role="alert">{languageError}</span>}
+    </>
+  );
   const [credentials, setCredentials] = useState({
     email: new URLSearchParams(window.location.search).get("email") ?? "",
     password: "",
@@ -548,7 +587,7 @@ function App() {
   const [loginError, setLoginError] = useState("");
   const [loginMessage, setLoginMessage] = useState(() =>
     new URLSearchParams(window.location.search).get("passwordReset") === "success"
-      ? "Now login with your new password."
+      ? t("Now login with your new password.")
       : ""
   );
   const [isForgotPasswordVisible, setIsForgotPasswordVisible] = useState(false);
@@ -619,6 +658,7 @@ function App() {
   const [emailingResetUserId, setEmailingResetUserId] = useState(null);
   const [newUserForm, setNewUserForm] = useState({
     email: "",
+    preferredLanguage: "",
     fullName: "",
     role: "viewer",
     password: "",
@@ -695,10 +735,13 @@ function App() {
       user: authUser,
       loadSession: async () => {
         const response = await fetch("/api/auth/session", { cache: "no-store" });
-        if (!response.ok) throw new Error("Unable to check current permissions.");
+        if (!response.ok) throw new Error(t("Unable to check current permissions."));
         return response.json();
       },
       onAccessChange: reloadForAccessChange,
+      onLanguageChange: (preferredLanguage) => {
+        setAuthUser((current) => current && { ...current, preferredLanguage });
+      },
     });
     function checkAccess() {
       if (!document.hidden) monitor.check();
@@ -713,7 +756,7 @@ function App() {
       document.removeEventListener("visibilitychange", checkAccess);
       window.removeEventListener("focus", checkAccess);
     };
-  }, [authAccessKey, isAuthenticated, isResetRoute]);
+  }, [authAccessKey, isAuthenticated, isResetRoute, authUser?.preferredLanguage]);
 
   useEffect(() => {
     if (!visibleSettingsSections.some((section) => section.key === activeSettingsSection)) {
@@ -766,7 +809,7 @@ function App() {
     }
 
     if (!response.ok) {
-      const requestError = new Error(data.error || `Request failed with status ${response.status}.`);
+      const requestError = new Error(serverMessage(data.error) || t("Request failed with status {{value0}}.", { value0: response.status }));
       requestError.status = response.status;
       if (response.status === 401) {
         setAuthUser(null);
@@ -787,7 +830,7 @@ function App() {
     setRoutePath(window.location.pathname);
     setResetToken(params.get("token") ?? "");
     if (params.get("passwordReset") === "success") {
-      setLoginMessage("Now login with your new password.");
+      setLoginMessage(t("Now login with your new password."));
       setCredentials((current) => ({ ...current, email: params.get("email") ?? "", password: "" }));
     }
   }
@@ -875,7 +918,7 @@ function App() {
     }
     const fresh = individual ? data : data.reports?.find((item) => item.reportId === reportId);
     if (!fresh) {
-      const error = new Error("You no longer have access to this Power BI report.");
+      const error = new Error(t("You no longer have access to this Power BI report."));
       error.status = 403;
       throw error;
     }
@@ -1003,7 +1046,7 @@ function App() {
   async function validateResetLink(token) {
     setIsResetValidating(true);
     if (!token) {
-      setResetValidationError("This reset link is missing a token.");
+      setResetValidationError(t("This reset link is missing a token."));
       setResetTokenExpiresAt("");
       setResetEmail("");
       setIsResetValidating(false);
@@ -1134,9 +1177,9 @@ function App() {
         setSelectedSurveyId((current) => current === null || data.surveys.some((survey) => survey.id === current)
           ? current : getLatestSurveyId(data.surveys));
         const failedRun = runs.find((run) => ["failed", "partial"].includes(run.status));
-        if (failedRun) setError(failedRun.message || "The update failed.");
+        if (failedRun) setError(failedRun.message || t("The update failed."));
       } catch (refreshError) {
-        if (!cancelled) setError("Unable to refresh update status: " + refreshError.message);
+        if (!cancelled) setError(t("Unable to refresh update status: ") + refreshError.message);
       } finally {
         if (!cancelled) timer = window.setTimeout(refreshRunningUpdate, 5000);
       }
@@ -1228,11 +1271,11 @@ function App() {
 
     const emailValue = credentials.email.trim();
     if (!emailValue) {
-      setLoginError("Email is required.");
+      setLoginError(t("Email is required."));
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
-      setLoginError("Enter a valid email address.");
+      setLoginError(t("Enter a valid email address."));
       return;
     }
 
@@ -1283,11 +1326,11 @@ function App() {
 
     const emailValue = forgotPasswordEmail.trim().toLowerCase();
     if (!emailValue) {
-      setLoginError("Email is required.");
+      setLoginError(t("Email is required."));
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
-      setLoginError("Enter a valid email address.");
+      setLoginError(t("Enter a valid email address."));
       return;
     }
 
@@ -1298,7 +1341,7 @@ function App() {
         body: { email: emailValue },
       });
       setCredentials((current) => ({ ...current, email: emailValue }));
-      setLoginMessage(data.message || "If an active account exists for that email, a password reset email has been sent.");
+      setLoginMessage(serverMessage(data.message) || t("If an active account exists for that email, a password reset email has been sent."));
       setIsForgotPasswordVisible(false);
     } catch (forgotError) {
       setLoginError(toFriendlyLoginError(forgotError));
@@ -1390,11 +1433,11 @@ function App() {
         body: { pipelineVersion: "V3" },
       });
       setPipelineStatus(data.after ?? data.before ?? null);
-      setPipelineOutput(data.output || "No output returned.");
+      setPipelineOutput(data.output || t("No output returned."));
       if (data.status === "blocked") {
-        setPipelineError(data.output || "Pipeline pull was blocked.");
+        setPipelineError(data.output || t("Pipeline pull was blocked."));
       } else {
-        setPipelineMessage("Pipeline code updated.");
+        setPipelineMessage(t("Pipeline code updated."));
       }
       await refreshPipelineView();
     } catch (pullError) {
@@ -1434,7 +1477,7 @@ function App() {
         autoRefreshSaved = true;
       }
       if (!displayChanged) {
-        setPowerBIMessage("Power BI dashboard settings updated.");
+        setPowerBIMessage(t("Power BI dashboard settings updated."));
         return;
       }
       const data = await apiRequest("/api/powerbi/selections", {
@@ -1465,10 +1508,10 @@ function App() {
         });
         return nextAccess;
       });
-      setPowerBIMessage("Power BI dashboard settings updated.");
+      setPowerBIMessage(t("Power BI dashboard settings updated."));
       await loadEmbeddedPowerBIState();
     } catch (saveError) {
-      setPowerBIError(autoRefreshSaved ? `Automatic refresh saved, but dashboard display settings could not be saved. ${saveError.message}` : saveError.message);
+      setPowerBIError(autoRefreshSaved ? t("Automatic refresh saved, but dashboard display settings could not be saved. {{value0}}", { value0: saveError.message }) : saveError.message);
     } finally {
       setIsSavingPowerBI(false);
     }
@@ -1477,7 +1520,7 @@ function App() {
   async function handleRefreshPowerBIReport(report) {
     const datasetId = report.datasetId;
     if (!datasetId) {
-      setPowerBIError("This report does not expose a semantic model ID.");
+      setPowerBIError(t("This report does not expose a semantic model ID."));
       return;
     }
 
@@ -1576,6 +1619,7 @@ function App() {
     setIsUserFormVisible(false);
     setNewUserForm({
       email: "",
+      preferredLanguage: "",
       fullName: "",
       role: roles[0]?.name ?? "viewer",
       password: "",
@@ -1587,6 +1631,7 @@ function App() {
     setEditingUserId(null);
     setNewUserForm({
       email: "",
+      preferredLanguage: "",
       fullName: "",
       role: roles[0]?.name ?? "viewer",
       password: "",
@@ -1602,6 +1647,7 @@ function App() {
     setIsUserFormVisible(true);
     setNewUserForm({
       email: user.email,
+      preferredLanguage: user.preferredLanguage ?? "",
       fullName: user.fullName || "",
       role: user.primaryRole || user.roles[0] || roles[0]?.name || "viewer",
       password: "",
@@ -1685,12 +1731,12 @@ function App() {
 
     const emailValue = profileForm.email.trim().toLowerCase();
     if (!emailValue) {
-      setProfileError("Email is required.");
+      setProfileError(t("Email is required."));
       setIsSavingProfile(false);
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
-      setProfileError("Enter a valid email address.");
+      setProfileError(t("Enter a valid email address."));
       setIsSavingProfile(false);
       return;
     }
@@ -1708,7 +1754,7 @@ function App() {
         return;
       }
       setAuthUser(data.user ?? null);
-      setProfileMessage("Profile updated.");
+      setProfileMessage(t("Profile updated."));
     } catch (saveError) {
       setProfileError(saveError.message);
     } finally {
@@ -1723,7 +1769,7 @@ function App() {
     setProfileMessage("");
 
     if (passwordChangeForm.newPassword !== passwordChangeForm.confirmPassword) {
-      setProfileError("New passwords do not match.");
+      setProfileError(t("New passwords do not match."));
       setIsChangingPassword(false);
       return;
     }
@@ -1742,7 +1788,7 @@ function App() {
         newPassword: "",
         confirmPassword: "",
       });
-      setProfileMessage(data.message || "Password updated successfully.");
+      setProfileMessage(serverMessage(data.message) || t("Password updated successfully."));
     } catch (changeError) {
       setProfileError(changeError.message);
     } finally {
@@ -1770,7 +1816,7 @@ function App() {
           : [...current, savedRole];
         return [...nextRoles].sort((left, right) => left.name.localeCompare(right.name));
       });
-      setRolesMessage(roleForm.id ? "Role updated." : "Role created.");
+      setRolesMessage(roleForm.id ? t("Role updated.") : t("Role created."));
       resetRoleForm();
     } catch (saveError) {
       setRolesError(saveError.message);
@@ -1792,7 +1838,7 @@ function App() {
       if (roleForm.id === role.id) {
         resetRoleForm();
       }
-      setRolesMessage(`Deleted role ${role.name}.`);
+      setRolesMessage(t("Deleted role {{value0}}.", { value0: role.name }));
     } catch (deleteError) {
       setRolesError(deleteError.message);
     } finally {
@@ -1813,22 +1859,22 @@ function App() {
     const emailValue = newUserForm.email.trim().toLowerCase();
     const passwordValue = newUserForm.password;
     if (!emailValue) {
-      setUsersError("Email is required.");
+      setUsersError(t("Email is required."));
       setIsCreatingUser(false);
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
-      setUsersError("Enter a valid email address.");
+      setUsersError(t("Enter a valid email address."));
       setIsCreatingUser(false);
       return;
     }
     if (!newUserForm.role) {
-      setUsersError("Select a role.");
+      setUsersError(t("Select a role."));
       setIsCreatingUser(false);
       return;
     }
     if (!editingUserId && passwordValue.length < 8) {
-      setUsersError("Temporary password must be at least 8 characters.");
+      setUsersError(t("Temporary password must be at least 8 characters."));
       setIsCreatingUser(false);
       return;
     }
@@ -1840,11 +1886,13 @@ function App() {
         ? {
             email: emailValue,
             fullName: newUserForm.fullName,
+            preferredLanguage: newUserForm.preferredLanguage || null,
             role: newUserForm.role,
             allowedProjectRefs: newUserForm.allowedProjectRefs,
           }
         : {
             ...newUserForm,
+            preferredLanguage: newUserForm.preferredLanguage || null,
             email: emailValue,
             password: passwordValue,
           };
@@ -1862,16 +1910,17 @@ function App() {
         reloadForAccessChange(data.user);
         return;
       }
+      if (data.user.id === authUser?.id) setAuthUser(data.user);
       if (editingUserId) {
         setUsersMessage(data.sessionsReset
-          ? `Updated ${data.user.email}. Their role changed; they must sign in again.`
-          : `Updated ${data.user.email}.`);
+          ? t("Updated {{value0}}. Their role changed; they must sign in again.", { value0: data.user.email })
+          : t("Updated {{value0}}.", { value0: data.user.email }));
       } else if (data.email?.sent) {
-        setUsersMessage(`Created ${data.user.email} and sent the password reset email.`);
+        setUsersMessage(t("Created {{value0}} and sent the password reset email.", { value0: data.user.email }));
       } else if (data.email?.attempted) {
-        setUsersMessage(`Created ${data.user.email}, but the reset email was not sent: ${data.email.error}`);
+        setUsersMessage(t("Created {{value0}}, but the reset email was not sent: {{value1}}", { value0: data.user.email, value1: data.email.error }));
       } else {
-        setUsersMessage(`Created ${data.user.email}. Email is not enabled.`);
+        setUsersMessage(t("Created {{value0}}. Email is not enabled.", { value0: data.user.email }));
       }
       resetUserForm();
     } catch (createError) {
@@ -1885,8 +1934,8 @@ function App() {
     if (!editingUserId) {
       return;
     }
-    const userLabel = newUserForm.email || "this user";
-    if (!window.confirm(`Delete ${userLabel}? This cannot be undone.`)) {
+    const userLabel = newUserForm.email || t("this user");
+    if (!window.confirm(t("Delete {{value0}}? This cannot be undone.", { value0: userLabel }))) {
       return;
     }
 
@@ -1899,7 +1948,7 @@ function App() {
         method: "DELETE",
       });
       setUsers((current) => current.filter((user) => user.id !== data.userId));
-      setUsersMessage(`Deleted ${userLabel}.`);
+      setUsersMessage(t("Deleted {{value0}}.", { value0: userLabel }));
       resetUserForm();
     } catch (deleteError) {
       setUsersError(deleteError.message);
@@ -1925,7 +1974,7 @@ function App() {
         expiresAt: data.expiresAt,
         email: data.email,
       });
-      setUsersMessage(`Created a reset link for ${user.email}. Copy it or send it by email below.`);
+      setUsersMessage(t("Created a reset link for {{value0}}. Copy it or send it by email below.", { value0: user.email }));
       scrollToSettingsSectionHeading();
     } catch (issueError) {
       setUsersError(issueError.message);
@@ -1957,11 +2006,11 @@ function App() {
         email: data.email,
       }));
       if (data.email?.sent) {
-        setUsersMessage(`Sent the reset link to ${issuedResetLink.userEmail}.`);
+        setUsersMessage(t("Sent the reset link to {{value0}}.", { value0: issuedResetLink.userEmail }));
       } else if (data.email?.attempted) {
-        setUsersMessage(`The reset email was not sent: ${data.email.error}`);
+        setUsersMessage(t("The reset email was not sent: {{value0}}", { value0: data.email.error }));
       } else {
-        setUsersMessage("Email is not enabled. Copy the reset link instead.");
+        setUsersMessage(t("Email is not enabled. Copy the reset link instead."));
       }
     } catch (sendError) {
       setUsersError(sendError.message);
@@ -1992,7 +2041,7 @@ function App() {
       setCopiedResetLink(true);
       window.setTimeout(() => setCopiedResetLink(false), 1800);
     } catch (copyError) {
-      setUsersError("Unable to copy the reset link.");
+      setUsersError(t("Unable to copy the reset link."));
     }
   }
 
@@ -2002,7 +2051,7 @@ function App() {
     setResetFormMessage("");
 
     if (resetForm.password !== resetForm.confirmPassword) {
-      setResetFormError("Passwords do not match.");
+      setResetFormError(t("Passwords do not match."));
       return;
     }
 
@@ -2015,7 +2064,7 @@ function App() {
           password: resetForm.password,
         },
       });
-      setResetFormMessage(data.message || "Password updated.");
+      setResetFormMessage(serverMessage(data.message) || t("Password updated."));
       setResetForm({ password: "", confirmPassword: "" });
       setResetValidationError("");
       setResetTokenExpiresAt("");
@@ -2092,8 +2141,8 @@ function App() {
   });
   const sortedUploads = [...filteredUploads].sort((left, right) => {
     const column = uploadColumns.find((item) => item.key === uploadSortConfig.key) ?? uploadColumns[0];
-    const leftValue = column.key === "web_url" ? left.web_url || "N/A" : left[column.key];
-    const rightValue = column.key === "web_url" ? right.web_url || "N/A" : right[column.key];
+    const leftValue = column.key === "web_url" ? left.web_url || t("N/A") : left[column.key];
+    const rightValue = column.key === "web_url" ? right.web_url || t("N/A") : right[column.key];
     const comparison = compareSurveyValues(leftValue, rightValue, column.type);
     return uploadSortConfig.direction === "asc" ? comparison : -comparison;
   });
@@ -2182,7 +2231,7 @@ function App() {
           Number(right.count ?? 0) - Number(left.count ?? 0) ||
           String(left.entity_type ?? "").localeCompare(String(right.entity_type ?? "")),
       )
-      .map((entry) => `${entry.entity_type || "Unknown entity type"} (${entry.count ?? 0})`);
+      .map((entry) => `${entry.entity_type || t("Unknown entity type")} (${entry.count ?? 0})`);
     const enumerators = enumeratorDailyCounts
       .filter((entry) => entry.date === item.date)
       .sort(
@@ -2190,7 +2239,7 @@ function App() {
           Number(right.count ?? 0) - Number(left.count ?? 0) ||
           String(left.enumerator ?? "").localeCompare(String(right.enumerator ?? "")),
       )
-      .map((entry) => `${entry.enumerator || "Unknown enumerator"} (${entry.count ?? 0})`);
+      .map((entry) => `${entry.enumerator || t("Unknown enumerator")} (${entry.count ?? 0})`);
 
     return {
       ...item,
@@ -2217,11 +2266,11 @@ function App() {
   const activeSettings =
     visibleSettingsSections.find((section) => section.key === activeSettingsSection) ?? visibleSettingsSections[0];
   const dashboardTabs = [
-    { key: "surveys", label: "Survey overview" },
-    ...(canSeeUploads ? [{ key: "uploads", label: "Data files" }] : []),
+    { key: "surveys", label: t("Survey overview") },
+    ...(canSeeUploads ? [{ key: "uploads", label: t("Data files") }] : []),
     ...embeddedReports.map((report) => ({
       key: `powerbi:${report.reportId}`,
-      label: report.reportName || "Power BI dashboard",
+      label: report.reportName || t("Power BI dashboard"),
     })),
   ];
 
@@ -2229,9 +2278,9 @@ function App() {
     return (
       <main className="login-shell">
         <section className="login-card">
-          <p className="eyebrow">Survey data management</p>
+          <p className="eyebrow">{t("Survey data management")}</p>
           <AlpMetricsPortalBrand />
-          <p className="hero-text">Loading workspace…</p>
+          <p className="hero-text">{t("Loading workspace…")}</p>
         </section>
       </main>
     );
@@ -2241,18 +2290,19 @@ function App() {
     return (
       <main className="login-shell">
         <section className="login-card">
-          <p className="eyebrow">Password reset</p>
-          <h1>Set a new password</h1>
+          <p className="eyebrow">{t("Password reset")}</p>
+          {languagePicker}
+          <h1>{t("Set a new password")}</h1>
 
-          {isResetValidating ? <p className="run-note">Checking reset link...</p> : null}
+          {isResetValidating ? <p className="run-note">{t("Checking reset link...")}</p> : null}
           {resetValidationError && !isResetValidating ? <p className="login-error">{resetValidationError}</p> : null}
-          {resetEmail && !resetValidationError ? <p className="run-note">Resetting password for {resetEmail}.</p> : null}
-          {resetTokenExpiresAt ? <p className="run-note">This link expires on {formatDate(resetTokenExpiresAt)}.</p> : null}
+          {resetEmail && !resetValidationError ? <p className="run-note">{t("Resetting password for")} {resetEmail}.</p> : null}
+          {resetTokenExpiresAt ? <p className="run-note">{t("This link expires on")} {formatDate(resetTokenExpiresAt)}.</p> : null}
           {resetFormMessage ? <p className="run-note">{resetFormMessage}</p> : null}
 
           {!resetValidationError && !isResetValidating && !isResetComplete ? (
             <form className="login-form" onSubmit={handleResetPasswordSubmit} noValidate>
-              <label htmlFor="new-password">New password</label>
+              <label htmlFor="new-password">{t("New password")}</label>
               <input
                 id="new-password"
                 type="password"
@@ -2261,7 +2311,7 @@ function App() {
                 autoComplete="new-password"
               />
 
-              <label htmlFor="confirm-password">Confirm password</label>
+              <label htmlFor="confirm-password">{t("Confirm password")}</label>
               <input
                 id="confirm-password"
                 type="password"
@@ -2271,14 +2321,14 @@ function App() {
               />
 
               <button type="submit" disabled={isResetSubmitting}>
-                {isResetSubmitting ? "Updating password..." : "Update password"}
+                {isResetSubmitting ? t("Updating password...") : t("Update password")}
               </button>
               {resetFormError ? <p className="login-error">{resetFormError}</p> : null}
             </form>
           ) : null}
 
           <button type="button" className="secondary-button login-secondary-button" onClick={() => navigateTo("/")}>
-            Back to sign in
+            {t("Back to sign in")}
           </button>
         </section>
       </main>
@@ -2289,13 +2339,14 @@ function App() {
     return (
       <main className="login-shell">
         <section className="login-card">
-          <p className="eyebrow">Survey data management</p>
+          <p className="eyebrow">{t("Survey data management")}</p>
           <AlpMetricsPortalBrand />
 
+          {languagePicker}
           {!isForgotPasswordVisible ? (
             <form className="login-form" onSubmit={handleLoginSubmit} onKeyDown={handleLoginKeyDown} noValidate>
               {loginMessage ? <p className="login-success">{loginMessage}</p> : null}
-              <label htmlFor="email">Email</label>
+              <label htmlFor="email">{t("Email")}</label>
               <input
                 id="email"
                 type="text"
@@ -2305,7 +2356,7 @@ function App() {
                 inputMode="email"
               />
 
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">{t("Password")}</label>
               <input
                 id="password"
                 type="password"
@@ -2321,16 +2372,16 @@ function App() {
                   checked={credentials.remember}
                   onChange={(event) => handleCredentialsChange("remember", event.target.checked)}
                 />
-                <span>Remember me</span>
+                <span>{t("Remember me")}</span>
               </label>
 
-              <button type="submit">Sign in</button>
+              <button type="submit">{t("Sign in")}</button>
               {loginError ? <p className="login-error">{loginError}</p> : null}
             </form>
           ) : (
             <form className="login-form" onSubmit={handleForgotPasswordSubmit} noValidate>
               {loginMessage ? <p className="login-success">{loginMessage}</p> : null}
-              <label htmlFor="forgot-password-email">Email</label>
+              <label htmlFor="forgot-password-email">{t("Email")}</label>
               <input
                 id="forgot-password-email"
                 type="email"
@@ -2344,18 +2395,18 @@ function App() {
               />
 
               <button type="submit" disabled={isForgotPasswordSending}>
-                {isForgotPasswordSending ? "Sending..." : "Send reset email"}
+                {isForgotPasswordSending ? t("Sending...") : t("Send reset email")}
               </button>
               {loginError ? <p className="login-error">{loginError}</p> : null}
               <button type="button" className="secondary-button login-secondary-button" onClick={closeForgotPassword}>
-                Back to sign in
+                {t("Back to sign in")}
               </button>
             </form>
           )}
 
           {!isForgotPasswordVisible ? (
             <button type="button" className="login-link-button" onClick={openForgotPassword}>
-              Forgot your password?
+              {t("Forgot your password?")}
             </button>
           ) : null}
         </section>
@@ -2368,18 +2419,19 @@ function App() {
       <main className="page-shell dashboard-shell">
         <section className="hero-card">
           <div className="hero-copy">
-            <p className="eyebrow">Individual report</p>
+            <p className="eyebrow">{t("Individual report")}</p>
             <AlpMetricsPortalBrand />
           </div>
           <div className="run-panel">
+            {languagePicker}
             <button type="button" className="secondary-button" onClick={handleLogout}>
-              Log out
+              {t("Log out")}
             </button>
-            <p className="run-note">Signed in as: {authUser.email}</p>
+            <p className="run-note">{t("Signed in as:")} {authUser.email}</p>
           </div>
         </section>
 
-        {isIndividualReportLoading ? <section className="table-empty">Loading your report...</section> : null}
+        {isIndividualReportLoading ? <section className="table-empty">{t("Loading your report...")}</section> : null}
         {individualReportError ? <section className="alert-card">{individualReportError}</section> : null}
         {individualReport ? <EmbeddedPowerBIReport report={individualReport} renewToken={(reportId) => renewPowerBIToken(reportId, true)} showLastRefresh={false} /> : null}
 
@@ -2392,20 +2444,21 @@ function App() {
       <main className="page-shell">
         <section className="hero-card">
           <div className="hero-copy">
-            <p className="eyebrow">Workspace configuration</p>
-            <h1>Settings</h1>
-            <p className="hero-text">Manage profile info, access, dashboards, and data sources.</p>
+            <p className="eyebrow">{t("Workspace configuration")}</p>
+            <h1>{t("Settings")}</h1>
+            <p className="hero-text">{t("Manage profile info, access, dashboards, and data sources.")}</p>
           </div>
 
           <div className="run-panel">
+            {languagePicker}
             <button type="button" onClick={() => setCurrentView("dashboard")}>
-              Back to home
+              {t("Back to home")}
             </button>
             <button type="button" className="secondary-button" onClick={handleLogout}>
-              Log out
+              {t("Log out")}
             </button>
             <p className="run-note">
-              Active section: <strong>{activeSettings.label}</strong>
+              {t("Active section:")} <strong>{t(activeSettings.label)}</strong>
             </p>
           </div>
         </section>
@@ -2445,8 +2498,8 @@ function App() {
         <section className="settings-layout">
           <aside className="settings-sidebar detail-card">
             <div className="section-heading">
-              <h2>Settings sections</h2>
-              <p>Select an area to configure.</p>
+              <h2>{t("Settings sections")}</h2>
+              <p>{t("Select an area to configure.")}</p>
             </div>
 
             <div className="settings-nav">
@@ -2457,8 +2510,8 @@ function App() {
                   className={`settings-nav-button${section.key === activeSettingsSection ? " settings-nav-button-active" : ""}`}
                   onClick={() => setActiveSettingsSection(section.key)}
                 >
-                  <span>{section.label}</span>
-                  <small>{section.description}</small>
+                  <span>{t(section.label)}</span>
+                  <small>{t(section.description)}</small>
                 </button>
               ))}
             </div>
@@ -2466,8 +2519,8 @@ function App() {
 
           <section className="settings-content detail-card">
             <div className="section-heading" ref={settingsSectionHeadingRef}>
-              <h2>{activeSettings.label}</h2>
-              <p>{activeSettings.description}</p>
+              <h2>{t(activeSettings.label)}</h2>
+              <p>{t(activeSettings.description)}</p>
             </div>
 
             {activeSettingsSection === "profile" ? (
@@ -2475,18 +2528,18 @@ function App() {
                 <form className="powerbi-settings-form" onSubmit={handleSaveProfile} noValidate>
                   <div className="settings-summary">
                     <div className="stat-card compact-stat-card">
-                      <span>Current role</span>
+                      <span>{t("Current role")}</span>
                       <strong>{userRoles.join(", ")}</strong>
                     </div>
                     <div className="stat-card compact-stat-card">
-                      <span>Account email</span>
+                      <span>{t("Account email")}</span>
                       <strong>{authUser.email}</strong>
                     </div>
                   </div>
 
                   <div className="filter-row">
                     <label className="filter-label" htmlFor="profile-full-name">
-                      Full name
+                      {t("Full name")}
                     </label>
                     <input
                       id="profile-full-name"
@@ -2499,7 +2552,7 @@ function App() {
 
                   <div className="filter-row">
                     <label className="filter-label" htmlFor="profile-email">
-                      Email
+                      {t("Email")}
                     </label>
                     <input
                       id="profile-email"
@@ -2513,20 +2566,20 @@ function App() {
 
                   <div className="settings-actions">
                     <button type="submit" disabled={isSavingProfile}>
-                      {isSavingProfile ? "Saving profile..." : "Save profile"}
+                      {isSavingProfile ? t("Saving profile...") : t("Save profile")}
                     </button>
                   </div>
                 </form>
 
                 <form className="powerbi-settings-form" onSubmit={handleChangePassword} noValidate>
                   <div className="section-heading">
-                    <h2>Change password</h2>
-                    <p>Confirm your current password before setting a new one.</p>
+                    <h2>{t("Change password")}</h2>
+                    <p>{t("Confirm your current password before setting a new one.")}</p>
                   </div>
 
                   <div className="filter-row">
                     <label className="filter-label" htmlFor="current-password">
-                      Current password
+                      {t("Current password")}
                     </label>
                     <input
                       id="current-password"
@@ -2539,7 +2592,7 @@ function App() {
 
                   <div className="filter-row">
                     <label className="filter-label" htmlFor="new-account-password">
-                      New password
+                      {t("New password")}
                     </label>
                     <input
                       id="new-account-password"
@@ -2552,7 +2605,7 @@ function App() {
 
                   <div className="filter-row">
                     <label className="filter-label" htmlFor="confirm-account-password">
-                      Confirm new password
+                      {t("Confirm new password")}
                     </label>
                     <input
                       id="confirm-account-password"
@@ -2565,7 +2618,7 @@ function App() {
 
                   <div className="settings-actions">
                     <button type="submit" disabled={isChangingPassword}>
-                      {isChangingPassword ? "Updating password..." : "Update password"}
+                      {isChangingPassword ? t("Updating password...") : t("Update password")}
                     </button>
                   </div>
                 </form>
@@ -2577,19 +2630,19 @@ function App() {
                 <div className="settings-stack">
                   <div className="settings-summary">
                     <div className="stat-card compact-stat-card">
-                      <span>Total users</span>
+                      <span>{t("Total users")}</span>
                       <strong>{users.length}</strong>
                     </div>
                       <div className="stat-card compact-stat-card">
-                        <span>Reset link lifetime</span>
-                      <strong>{dashboard.settings?.resetLinkHours ?? 48} hours</strong>
+                        <span>{t("Reset link lifetime")}</span>
+                      <strong>{dashboard.settings?.resetLinkHours ?? 48} h</strong>
                       </div>
                   </div>
 
                   {!isUserFormVisible ? (
                     <div className="settings-actions">
                       <button type="button" onClick={startCreatingUser}>
-                        Create user
+                        {t("Create user")}
                       </button>
                     </div>
                   ) : null}
@@ -2604,14 +2657,14 @@ function App() {
                           onClick={handleDeleteEditingUser}
                           disabled={deletingUserId === editingUserId}
                         >
-                          {deletingUserId === editingUserId ? "Deleting..." : "Delete user"}
+                          {deletingUserId === editingUserId ? t("Deleting...") : t("Delete user")}
                         </button>
                       </div>
                     ) : null}
 
                     <div className="filter-row">
                       <label className="filter-label" htmlFor="new-user-email">
-                        Email
+                        {t("Email")}
                       </label>
                       <input
                         id="new-user-email"
@@ -2623,7 +2676,7 @@ function App() {
 
                     <div className="filter-row">
                       <label className="filter-label" htmlFor="new-user-name">
-                        Full name
+                        {t("Full name")}
                       </label>
                       <input
                         id="new-user-name"
@@ -2634,8 +2687,16 @@ function App() {
                     </div>
 
                     <div className="filter-row">
+                      <LanguageSelect
+                        value={newUserForm.preferredLanguage}
+                        onChange={(value) => handleNewUserChange("preferredLanguage", value)}
+                        allowDefault
+                      />
+                    </div>
+
+                    <div className="filter-row">
                       <label className="filter-label" htmlFor="new-user-role">
-                        Role
+                        {t("Role")}
                       </label>
                       <select
                         id="new-user-role"
@@ -2653,7 +2714,7 @@ function App() {
 
                     {isUserProjectSpecific ? (
                       <div className="report-picker-list role-project-picker-list">
-                        {projectOptions.length === 0 ? <div className="table-empty">No projects are available yet.</div> : null}
+                        {projectOptions.length === 0 ? <div className="table-empty">{t("No projects are available yet.")}</div> : null}
                         {projectOptions.map((projectRef) => {
                           const isChecked = newUserForm.allowedProjectRefs.includes(projectRef);
                           return (
@@ -2680,7 +2741,7 @@ function App() {
 
                     <div className="filter-row">
                       <label className="filter-label" htmlFor="new-user-password">
-                        Temporary password
+                        {t("Temporary password")}
                       </label>
                       <input
                         id="new-user-password"
@@ -2693,15 +2754,15 @@ function App() {
 
                     <div className="settings-actions">
                       <button type="submit" disabled={isCreatingUser || roles.length === 0}>
-                        {isCreatingUser ? (editingUserId ? "Saving user..." : "Creating user...") : editingUserId ? "Save user" : "Create user"}
+                        {isCreatingUser ? (editingUserId ? t("Saving user...") : t("Creating user...")) : editingUserId ? t("Save user") : t("Create user")}
                       </button>
                       {editingUserId ? (
                         <button type="button" className="secondary-button" onClick={resetUserForm}>
-                          Cancel edit
+                          {t("Cancel edit")}
                         </button>
                       ) : (
                         <button type="button" className="secondary-button" onClick={resetUserForm}>
-                          Cancel
+                          {t("Cancel")}
                         </button>
                       )}
                     </div>
@@ -2713,14 +2774,14 @@ function App() {
                   {issuedResetLink ? (
                     <div className="detail-section-block">
                       <div className="detail-section-heading">
-                        <h3>Latest reset link</h3>
-                        <p>Copy this link or send it to the user by email.</p>
+                        <h3>{t("Latest reset link")}</h3>
+                        <p>{t("Copy this link or send it to the user by email.")}</p>
                       </div>
                       <div className="preview-list">
                         <div className="preview-item">
                           <div className="preview-heading">
                             <strong>{issuedResetLink.userEmail}</strong>
-                            <span>Expires {formatDate(issuedResetLink.expiresAt)}</span>
+                            <span>{t("Expires")} {formatDate(issuedResetLink.expiresAt)}</span>
                           </div>
                           <div className="preview-metadata">
                             <span className="reset-link-url">{issuedResetLink.resetUrl}</span>
@@ -2729,7 +2790,7 @@ function App() {
                               className="secondary-button secondary-button-compact"
                               onClick={handleCopyResetLink}
                             >
-                              {copiedResetLink ? "Copied" : "Copy"}
+                              {copiedResetLink ? t("Copied") : t("Copy")}
                             </button>
                             <button
                               type="button"
@@ -2738,8 +2799,8 @@ function App() {
                               disabled={emailingResetUserId === issuedResetLink.userId}
                             >
                               {emailingResetUserId === issuedResetLink.userId
-                                ? "Sending..."
-                                : "Send reset link via email"}
+                                ? t("Sending...")
+                                : t("Send reset link via email")}
                             </button>
                           </div>
                         </div>
@@ -2747,32 +2808,32 @@ function App() {
                     </div>
                   ) : null}
 
-                  {isUsersLoading ? <div className="table-empty">Loading users...</div> : null}
+                  {isUsersLoading ? <div className="table-empty">{t("Loading users...")}</div> : null}
 
                   {!isUsersLoading && users.length > 0 ? (
                     <div className="settings-filter-grid">
                       <div className="filter-row">
                         <label className="filter-label" htmlFor="user-filter">
-                          Filter users
+                          {t("Filter users")}
                         </label>
                         <input
                           id="user-filter"
                           type="search"
                           value={userSearch}
                           onChange={(event) => setUserSearch(event.target.value)}
-                          placeholder="Email, name, or role"
+                          placeholder={t("Email, name, or role")}
                         />
                       </div>
                       <div className="filter-row">
                         <label className="filter-label" htmlFor="user-role-filter">
-                          Filter by role
+                          {t("Filter by role")}
                         </label>
                         <select
                           id="user-role-filter"
                           value={userRoleFilter}
                           onChange={(event) => setUserRoleFilter(event.target.value)}
                         >
-                          <option value="">All roles</option>
+                          <option value="">{t("All roles")}</option>
                           {userRoleOptions.map((roleName) => (
                             <option key={roleName} value={roleName}>
                               {roleName}
@@ -2788,34 +2849,36 @@ function App() {
                       <table>
                         <thead>
                           <tr>
-                            <th>Name</th>
-                            <th>Email</th>
-                            <th>Role</th>
-                            <th>Projects</th>
-                            <th>Action</th>
+                            <th>{t("Name")}</th>
+                            <th>{t("Email")}</th>
+                            <th>{t("Language")}</th>
+                            <th>{t("Role")}</th>
+                            <th>{t("Projects")}</th>
+                            <th>{t("Action")}</th>
                           </tr>
                         </thead>
                         <tbody>
                           {paginatedUsers.map((user) => (
                             <tr key={user.id}>
-                              <td data-label="Name">
-                                <strong>{user.fullName || "N/A"}</strong>
+                              <td data-label={t("Name")}>
+                                <strong>{user.fullName || t("N/A")}</strong>
                               </td>
-                              <td data-label="Email">{user.email}</td>
-                              <td data-label="Role">{user.roles.join(", ")}</td>
-                              <td data-label="Projects">
+                              <td data-label={t("Email")}>{user.email}</td>
+                              <td data-label={t("Language")}>{languages[user.preferredLanguage] ?? t("Browser default")}</td>
+                              <td data-label={t("Role")}>{user.roles.join(", ")}</td>
+                              <td data-label={t("Projects")}>
                                 {roles.find((role) => role.name === user.primaryRole)?.projectScope === "restricted"
-                                  ? `${user.allowedProjectRefs?.length ?? 0} selected`
-                                  : "All"}
+                                  ? t("Selected: {{count}}", { count: user.allowedProjectRefs?.length ?? 0 })
+                                  : t("All")}
                               </td>
-                              <td data-label="Action">
+                              <td data-label={t("Action")}>
                                 <div className="settings-actions">
                                   <button
                                     type="button"
                                     className="secondary-button secondary-button-compact"
                                     onClick={() => startEditingUser(user)}
                                   >
-                                    Edit user
+                                    {t("Edit user")}
                                   </button>
                                   <button
                                     type="button"
@@ -2823,7 +2886,7 @@ function App() {
                                     onClick={() => openUserPreview(user)}
                                     disabled={(user.roles ?? []).includes("admin")}
                                   >
-                                    Preview access
+                                    {t("Preview access")}
                                   </button>
                                   <button
                                     type="button"
@@ -2831,7 +2894,7 @@ function App() {
                                     onClick={() => handleGenerateResetLink(user)}
                                     disabled={issuingResetUserId === user.id}
                                   >
-                                    {issuingResetUserId === user.id ? "Creating..." : "Reset password"}
+                                    {issuingResetUserId === user.id ? t("Creating...") : t("Reset password")}
                                   </button>
                                 </div>
                               </td>
@@ -2842,7 +2905,7 @@ function App() {
                       {filteredUsers.length > SETTINGS_TABLE_PAGE_SIZE ? (
                         <div className="table-pagination">
                           <span>
-                            Page {activeUserPage} of {userPageCount} · {filteredUsers.length} users
+                            {t("Page")} {activeUserPage} {t("of")} {userPageCount} · {filteredUsers.length} {t("users")}
                           </span>
                           <div className="table-pagination-actions">
                             <button
@@ -2851,7 +2914,7 @@ function App() {
                               onClick={() => setUserPage((page) => Math.max(1, page - 1))}
                               disabled={activeUserPage === 1}
                             >
-                              Previous
+                              {t("Previous")}
                             </button>
                             <button
                               type="button"
@@ -2859,7 +2922,7 @@ function App() {
                               onClick={() => setUserPage((page) => Math.min(userPageCount, page + 1))}
                               disabled={activeUserPage === userPageCount}
                             >
-                              Next
+                              {t("Next")}
                             </button>
                           </div>
                         </div>
@@ -2867,12 +2930,12 @@ function App() {
                     </div>
                   ) : null}
                   {!isUsersLoading && users.length > 0 && filteredUsers.length === 0 ? (
-                    <div className="table-empty">No users match this filter.</div>
+                    <div className="table-empty">{t("No users match this filter.")}</div>
                   ) : null}
                 </div>
               ) : (
                 <div className="settings-placeholder">
-                  <p>User administration is limited to admin accounts.</p>
+                  <p>{t("User administration is limited to admin accounts.")}</p>
                 </div>
               )
             ) : null}
@@ -2882,21 +2945,21 @@ function App() {
                 <div className="settings-stack">
                   <div className="settings-actions">
                     <button type="button" onClick={handlePullPipeline} disabled={isPullingPipeline || isUpdating}>
-                      {isPullingPipeline ? "Pulling pipeline..." : "Pull latest V3 code"}
+                      {isPullingPipeline ? t("Pulling pipeline...") : t("Pull latest V3 code")}
                     </button>
                     <button type="button" className="secondary-button" onClick={handleRefreshPipelineStatus} disabled={isPipelineStatusLoading}>
-                      {isPipelineStatusLoading ? "Refreshing..." : "Refresh status"}
+                      {isPipelineStatusLoading ? t("Refreshing...") : t("Refresh status")}
                     </button>
                     <button type="button" className="secondary-button" onClick={() => handleRunPipeline("V3", true)} disabled={isUpdating || isPullingPipeline}>
-                      {isUpdating ? "Update in progress..." : "Run V3 now"}
+                      {isUpdating ? t("Update in progress...") : t("Run V3 now")}
                     </button>
                   </div>
 
                   {pipelineOutput ? (
                     <div className="detail-section-block">
                       <div className="detail-section-heading">
-                        <h3>Latest pull output</h3>
-                        <p>Output from the most recent pipeline code update.</p>
+                        <h3>{t("Latest pull output")}</h3>
+                        <p>{t("Output from the most recent pipeline code update.")}</p>
                       </div>
                       <pre className="pipeline-log">{pipelineOutput}</pre>
                     </div>
@@ -2906,30 +2969,30 @@ function App() {
                     <div className="detail-section-block">
                       <div className="settings-summary">
                         <div className="stat-card compact-stat-card">
-                          <span>Run commit</span>
-                          <strong>{settingsPipelineRun.pipeline_commit_after?.slice(0, 7) || "N/A"}</strong>
+                          <span>{t("Run commit")}</span>
+                          <strong>{settingsPipelineRun.pipeline_commit_after?.slice(0, 7) || t("N/A")}</strong>
                           <p className="commit-card-meta">
-                            Branch: {settingsPipelineRun.pipeline_branch || pipelineStatus?.branch || "N/A"}
+                            {t("Branch:")} {settingsPipelineRun.pipeline_branch || pipelineStatus?.branch || t("N/A")}
                           </p>
                           <p className="commit-card-meta">
-                            {settingsPipelineRun.pipeline_commit_subject || "Commit message unavailable."}
+                            {settingsPipelineRun.pipeline_commit_subject || t("Commit message unavailable.")}
                           </p>
                           <p className="commit-card-meta">
                             {formatDate(settingsPipelineRun.pipeline_commit_at)}
                             {settingsPipelineRun.pipeline_commit_author
-                              ? ` by ${settingsPipelineRun.pipeline_commit_author}`
+                              ? ` ${t("by")} ${settingsPipelineRun.pipeline_commit_author}`
                               : ""}
                           </p>
                         </div>
                         <div className="stat-card compact-stat-card">
-                          <span>Last run</span>
+                          <span>{t("Last run")}</span>
                           <strong>
                             {settingsPipelineRun.status === "running"
-                              ? "In progress"
+                              ? t("In progress")
                               : formatDate(settingsPipelineRun.completed_at)}
                           </strong>
                           <p className="commit-card-meta">
-                            Triggered by:{" "}
+                            {t("Triggered by:")}{" "}
                             {pipelineRunUser(settingsPipelineRun)}
                           </p>
                         </div>
@@ -2942,7 +3005,7 @@ function App() {
                 </div>
               ) : (
                 <div className="settings-placeholder">
-                  <p>Pipeline management is limited to admin accounts.</p>
+                  <p>{t("Pipeline management is limited to admin accounts.")}</p>
                 </div>
               )
             ) : null}
@@ -2952,11 +3015,11 @@ function App() {
                 <div className="settings-stack">
                   <div className="settings-summary">
                     <div className="stat-card compact-stat-card">
-                      <span>Available roles</span>
+                      <span>{t("Available roles")}</span>
                       <strong>{roles.length}</strong>
                     </div>
                     <div className="stat-card compact-stat-card">
-                      <span>Projects in data</span>
+                      <span>{t("Projects in data")}</span>
                       <strong>{projectOptions.length}</strong>
                     </div>
                   </div>
@@ -2964,7 +3027,7 @@ function App() {
                   {!isRoleFormVisible ? (
                     <div className="settings-actions">
                       <button type="button" onClick={startCreatingRole}>
-                        Create role
+                        {t("Create role")}
                       </button>
                     </div>
                   ) : null}
@@ -2974,7 +3037,7 @@ function App() {
 
                     <div className="filter-row">
                       <label className="filter-label" htmlFor="role-name">
-                        Role name
+                        {t("Role name")}
                       </label>
                       <input
                         id="role-name"
@@ -2986,7 +3049,7 @@ function App() {
 
                     <div className="filter-row">
                       <label className="filter-label" htmlFor="role-description">
-                        Description
+                        {t("Description")}
                       </label>
                       <input
                         id="role-description"
@@ -2998,39 +3061,39 @@ function App() {
 
                     <div className="filter-row">
                       <label className="filter-label" htmlFor="role-project-scope">
-                        Project access
+                        {t("Project access")}
                       </label>
                       <select
                         id="role-project-scope"
                         value={roleForm.projectScope}
                         onChange={(event) => handleRoleFieldChange("projectScope", event.target.value)}
                       >
-                        <option value="all">All projects</option>
-                        <option value="restricted">Project specific</option>
+                        <option value="all">{t("All projects")}</option>
+                        <option value="restricted">{t("Project specific")}</option>
                       </select>
                     </div>
 
                     <div className="filter-row">
                       <label className="filter-label" htmlFor="role-upload-scope">
-                        SharePoint uploads access
+                        {t("SharePoint uploads access")}
                       </label>
                       <select
                         id="role-upload-scope"
                         value={roleForm.uploadScope}
                         onChange={(event) => handleRoleFieldChange("uploadScope", event.target.value)}
                       >
-                        <option value="all">Can see uploads</option>
-                        <option value="project_files">Project files only</option>
-                        <option value="none">Hide uploads</option>
+                        <option value="all">{t("Can see uploads")}</option>
+                        <option value="project_files">{t("Project files only")}</option>
+                        <option value="none">{t("Hide uploads")}</option>
                       </select>
                     </div>
 
                     <div className="settings-actions">
                       <button type="submit" disabled={isSavingRole}>
-                        {isSavingRole ? "Saving role..." : roleForm.id ? "Update role" : "Create role"}
+                        {isSavingRole ? t("Saving role...") : roleForm.id ? t("Update role") : t("Create role")}
                       </button>
                       <button type="button" className="secondary-button" onClick={resetRoleForm}>
-                        {roleForm.id ? "Cancel edit" : "Cancel"}
+                        {roleForm.id ? t("Cancel edit") : t("Cancel")}
                       </button>
                     </div>
                     </form>
@@ -3038,19 +3101,19 @@ function App() {
 
                   <hr className="settings-section-divider" />
 
-                  {isRolesLoading ? <div className="table-empty">Loading roles...</div> : null}
+                  {isRolesLoading ? <div className="table-empty">{t("Loading roles...")}</div> : null}
 
                   {!isRolesLoading && roles.length > 0 ? (
                     <div className="filter-row">
                       <label className="filter-label" htmlFor="role-filter">
-                        Filter roles
+                        {t("Filter roles")}
                       </label>
                       <input
                         id="role-filter"
                         type="search"
                         value={roleSearch}
                         onChange={(event) => setRoleSearch(event.target.value)}
-                        placeholder="Role, description, or access"
+                        placeholder={t("Role, description, or access")}
                       />
                     </div>
                   ) : null}
@@ -3060,25 +3123,25 @@ function App() {
                       <table>
                         <thead>
                           <tr>
-                            <th>Role</th>
-                            <th>Projects</th>
-                            <th>Uploads</th>
-                            <th>Users</th>
-                            <th>Action</th>
+                            <th>{t("Role")}</th>
+                            <th>{t("Projects")}</th>
+                            <th>{t("Uploads")}</th>
+                            <th>{t("Users")}</th>
+                            <th>{t("Action")}</th>
                           </tr>
                         </thead>
                         <tbody>
                           {paginatedRoles.map((role) => (
                             <tr key={role.id}>
-                              <td data-label="Role">
+                              <td data-label={t("Role")}>
                                 <strong>{role.name}</strong>
                               </td>
-                              <td data-label="Projects">
-                                {role.projectScope === "all" ? "All" : "Project specific"}
+                              <td data-label={t("Projects")}>
+                                {role.projectScope === "all" ? t("All") : t("Project specific")}
                               </td>
-                              <td data-label="Uploads">{formatUploadScope(role.uploadScope)}</td>
-                              <td data-label="Users">{role.userCount}</td>
-                              <td data-label="Action">
+                              <td data-label={t("Uploads")}>{formatUploadScope(role.uploadScope)}</td>
+                              <td data-label={t("Users")}>{role.userCount}</td>
+                              <td data-label={t("Action")}>
                                 {!role.isSystem ? (
                                   <div className="settings-actions">
                                     <button
@@ -3086,7 +3149,7 @@ function App() {
                                       className="secondary-button secondary-button-compact"
                                       onClick={() => startEditingRole(role)}
                                     >
-                                      Edit
+                                      {t("Edit")}
                                     </button>
                                     <button
                                       type="button"
@@ -3094,7 +3157,7 @@ function App() {
                                       onClick={() => handleDeleteRole(role)}
                                       disabled={deletingRoleId === role.id}
                                     >
-                                      {deletingRoleId === role.id ? "Deleting..." : "Delete"}
+                                      {deletingRoleId === role.id ? t("Deleting...") : t("Delete")}
                                     </button>
                                   </div>
                                 ) : null}
@@ -3106,7 +3169,7 @@ function App() {
                       {filteredRoles.length > SETTINGS_TABLE_PAGE_SIZE ? (
                         <div className="table-pagination">
                           <span>
-                            Page {activeRolePage} of {rolePageCount} · {filteredRoles.length} roles
+                            {t("Page")} {activeRolePage} {t("of")} {rolePageCount} · {filteredRoles.length} {t("roles")}
                           </span>
                           <div className="table-pagination-actions">
                             <button
@@ -3115,7 +3178,7 @@ function App() {
                               onClick={() => setRolePage((page) => Math.max(1, page - 1))}
                               disabled={activeRolePage === 1}
                             >
-                              Previous
+                              {t("Previous")}
                             </button>
                             <button
                               type="button"
@@ -3123,7 +3186,7 @@ function App() {
                               onClick={() => setRolePage((page) => Math.min(rolePageCount, page + 1))}
                               disabled={activeRolePage === rolePageCount}
                             >
-                              Next
+                              {t("Next")}
                             </button>
                           </div>
                         </div>
@@ -3131,12 +3194,12 @@ function App() {
                     </div>
                   ) : null}
                   {!isRolesLoading && roles.length > 0 && filteredRoles.length === 0 ? (
-                    <div className="table-empty">No roles match this filter.</div>
+                    <div className="table-empty">{t("No roles match this filter.")}</div>
                   ) : null}
                 </div>
               ) : (
                 <div className="settings-placeholder">
-                  <p>Role administration is limited to admin accounts.</p>
+                  <p>{t("Role administration is limited to admin accounts.")}</p>
                 </div>
               )
             ) : null}
@@ -3146,19 +3209,19 @@ function App() {
                 <form className="powerbi-settings-form" onSubmit={handleSavePowerBIReports}>
                   <div className="settings-summary">
                     <div className="stat-card compact-stat-card">
-                      <span>Workspace reports</span>
+                      <span>{t("Workspace reports")}</span>
                       <strong>{availableReports.length}</strong>
                     </div>
                     <div className="stat-card compact-stat-card">
-                      <span>Shown on landing page</span>
+                      <span>{t("Shown on landing page")}</span>
                       <strong>{savedReportIds.length}</strong>
                     </div>
                   </div>
 
-                  {isPowerBILoading ? <div className="table-empty">Loading Power BI reports...</div> : null}
+                  {isPowerBILoading ? <div className="table-empty">{t("Loading Power BI reports...")}</div> : null}
 
                   {!isPowerBILoading && availableReports.length === 0 ? (
-                    <div className="table-empty">No Power BI reports are visible in the configured workspace yet.</div>
+                    <div className="table-empty">{t("No Power BI reports are visible in the configured workspace yet.")}</div>
                   ) : null}
 
                   {!isPowerBILoading && availableReports.length > 0 ? (
@@ -3171,7 +3234,7 @@ function App() {
                           <div key={report.id} className={`report-picker-item${isChecked ? " report-picker-item-active" : ""}`}>
                             <input
                               id={`powerbi-visible-${report.id}`}
-                              aria-label={`Show ${report.name || "Untitled report"} on landing page`}
+                              aria-label={t("Show {{value0}} on landing page", { value0: report.name || t("Untitled report") })}
                               type="checkbox"
                               disabled={isSavingPowerBI}
                               checked={isChecked}
@@ -3179,12 +3242,12 @@ function App() {
                             />
                             <div className="powerbi-report-layout">
                               <div className="powerbi-report-details">
-                                <label htmlFor={`powerbi-visible-${report.id}`}><strong>{report.name || "Untitled report"}</strong></label>
+                                <label htmlFor={`powerbi-visible-${report.id}`}><strong>{report.name || t("Untitled report")}</strong></label>
                                 <span>{report.id}</span>
-                                <small>{report.datasetId || "No dataset ID"}</small>
-                                <small>Last refresh: {refreshedAt ? formatDate(refreshedAt) : "unavailable"}</small>
+                                <small>{report.datasetId || t("No dataset ID")}</small>
+                                <small>{t("Last refresh:")} {refreshedAt ? formatDate(refreshedAt) : "unavailable"}</small>
                                 {report.isEffectiveIdentityRequired ? (
-                                  <small>Requires effective identity (RLS) for embedding.</small>
+                                  <small>{t("Requires effective identity (RLS) for embedding.")}</small>
                                 ) : null}
                                 <button
                                   type="button"
@@ -3196,12 +3259,12 @@ function App() {
                                   }}
                                   disabled={!report.datasetId || Boolean(refreshingPowerBIDatasetId) || isUpdating}
                                 >
-                                  {refreshingPowerBIDatasetId === report.datasetId || (autoRefreshJob?.active && autoRefreshJob.datasets?.some((target) => target.datasetId === report.datasetId)) ? "Refreshing…" : "Refresh report"}
+                                  {refreshingPowerBIDatasetId === report.datasetId || (autoRefreshJob?.active && autoRefreshJob.datasets?.some((target) => target.datasetId === report.datasetId)) ? t("Refreshing…") : t("Refresh report")}
                                 </button>
                               </div>
                               <div className="powerbi-report-access-column" onClick={(event) => event.stopPropagation()}>
                                 <label className="filter-label" htmlFor={`powerbi-access-${report.id}`}>
-                                  Access
+                                  {t("Access")}
                                 </label>
                                 <select
                                   id={`powerbi-access-${report.id}`}
@@ -3209,18 +3272,18 @@ function App() {
                                   value={reportAccess.projectScope}
                                   onChange={(event) => handlePowerBIReportAccessChange(report.id, event.target.value)}
                                 >
-                                  <option value="all">All projects</option>
-                                  <option value="restricted">Project specific</option>
+                                  <option value="all">{t("All projects")}</option>
+                                  <option value="restricted">{t("Project specific")}</option>
                                 </select>
                                 <label className="powerbi-auto-refresh" htmlFor={`powerbi-auto-refresh-${report.id}`}>
                                   <input id={`powerbi-auto-refresh-${report.id}`} type="checkbox"
-                                    aria-label={`Auto refresh ${report.name || "Untitled report"}`}
+                                    aria-label={t("Auto refresh {{value0}}", { value0: report.name || t("Untitled report") })}
                                     checked={autoRefreshSettings.reportIds.includes(report.id)}
                                     disabled={!report.datasetId || isSavingPowerBI || Boolean(autoRefreshJob?.active)}
                                     onChange={() => setAutoRefreshSettings((current) => ({ ...current, reportIds:
                                       current.reportIds.includes(report.id) ? current.reportIds.filter((id) => id !== report.id)
                                         : [...current.reportIds, report.id] }))} />
-                                  <span>Auto refresh</span>
+                                  <span>{t("Auto refresh")}</span>
                                 </label>
                               </div>
                             </div>
@@ -3233,14 +3296,14 @@ function App() {
                   {projectSpecificPowerBIReports.length > 0 ? (
                     <div className="powerbi-project-access-table-block">
                       <div className="detail-section-heading">
-                        <h3>Project specific dashboard access</h3>
+                        <h3>{t("Project specific dashboard access")}</h3>
                       </div>
                       <div className="table-wrap">
                         <table>
                           <thead>
                             <tr>
-                              <th>Dashboard</th>
-                              <th>Project surveys</th>
+                              <th>{t("Dashboard")}</th>
+                              <th>{t("Project surveys")}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -3248,13 +3311,13 @@ function App() {
                               const reportAccess = powerBIReportAccess[report.id] ?? { projectScope: "all", allowedProjectRefs: [] };
                               return (
                                 <tr key={report.id}>
-                                  <td data-label="Dashboard">
-                                    <strong>{report.name || "Untitled report"}</strong>
+                                  <td data-label={t("Dashboard")}>
+                                    <strong>{report.name || t("Untitled report")}</strong>
                                     <span className="powerbi-table-report-id">{report.id}</span>
                                   </td>
-                                  <td data-label="Project surveys">
+                                  <td data-label={t("Project surveys")}>
                                     <div className="report-picker-list role-project-picker-list powerbi-project-picker-list">
-                                      {projectOptions.length === 0 ? <div className="table-empty">No projects are available yet.</div> : null}
+                                      {projectOptions.length === 0 ? <div className="table-empty">{t("No projects are available yet.")}</div> : null}
                                       {projectOptions.map((projectRef) => {
                                         const isProjectChecked = reportAccess.allowedProjectRefs.includes(projectRef);
                                         return (
@@ -3289,7 +3352,7 @@ function App() {
 
                   <div className="settings-actions">
                     <button type="submit" disabled={isSavingPowerBI || isPowerBILoading}>
-                      {isSavingPowerBI ? "Saving changes..." : "Save changes"}
+                      {isSavingPowerBI ? t("Saving changes...") : t("Save changes")}
                     </button>
                     <button
                       type="button"
@@ -3301,21 +3364,21 @@ function App() {
                       }}
                       disabled={isSavingPowerBI || isPowerBILoading}
                     >
-                      Reset to saved selection
+                      {t("Reset to saved selection")}
                     </button>
                   </div>
                 </form>
               ) : (
                 <div className="settings-placeholder">
-                  <p>Power BI dashboard management is limited to admin accounts.</p>
+                  <p>{t("Power BI dashboard management is limited to admin accounts.")}</p>
                 </div>
               )
             ) : null}
 
             {!["profile", "users", "roles", "pipeline", "powerbi"].includes(activeSettingsSection) ? (
               <div className="settings-placeholder">
-                <p>{activeSettings.description}</p>
-                <p>This section is a placeholder for the next phase.</p>
+                <p>{t(activeSettings.description)}</p>
+                <p>{t("This section is a placeholder for the next phase.")}</p>
               </div>
             ) : null}
           </section>
@@ -3331,29 +3394,30 @@ function App() {
     <main className="page-shell dashboard-shell" hidden={currentView === "settings"}>
       <section className="hero-card">
         <div className="hero-copy">
-          <p className="eyebrow">Survey data management</p>
+          <p className="eyebrow">{t("Survey data management")}</p>
           <AlpMetricsPortalBrand large />
           <p className="hero-text">
-            Run the pipeline, track project activity, and review reporting dashboards all in one place.
+            {t("Run the pipeline, track project activity, and review reporting dashboards all in one place.")}
           </p>
 
           <div className="hero-copy-meta">
             <p className="run-meta run-meta-user">
-              <span>Signed in as: </span>
+              <span>{t("Signed in as:")} </span>
               <strong>{authUser.fullName || authUser.email}</strong>
             </p>
-            <p className="run-meta">Role: {previewRoleName || userRoles.join(", ")}</p>
+            <p className="run-meta">{t("Role:")} {previewRoleName || userRoles.join(", ")}</p>
             {isAccessPreview ? (
               <p className="run-meta preview-mode-label">
-                Preview mode{previewUserEmail ? `: ${previewUserEmail}` : ""}
+                {t("Preview mode")}{previewUserEmail ? `: ${previewUserEmail}` : ""}
               </p>
             ) : null}
           </div>
 
           <div className="hero-copy-actions">
+            {!isAccessPreview && languagePicker}
             {!isAccessPreview ? (
               <button type="button" className="hero-action-button hero-action-button-muted" onClick={() => setCurrentView("settings")}>
-                Open settings
+                {t("Open settings")}
               </button>
             ) : null}
             <button
@@ -3361,7 +3425,7 @@ function App() {
               className="hero-action-button hero-action-button-muted"
               onClick={isAccessPreview ? handleClosePreview : handleLogout}
             >
-              {isAccessPreview ? "Close" : "Log out"}
+              {isAccessPreview ? t("Close") : t("Log out")}
             </button>
           </div>
         </div>
@@ -3370,15 +3434,15 @@ function App() {
           <PipelineVersionSelect id="pipeline-version" value={pipelineVersion} onChange={setPipelineVersion}
             disabled={!canRunPipeline || isUpdating || isPullingPipeline} />
           <button type="button" onClick={() => handleRunPipeline()} disabled={isUpdating || isPullingPipeline || !canRunPipeline}>
-            {isUpdating ? "Updating..." : "Update data"}
+            {isUpdating ? t("Updating...") : t("Update data")}
           </button>
           <p className="run-meta">
-            Last updated by: {pipelineRunUser(selectedPipelineRun)}
+            {t("Last updated by:")} {pipelineRunUser(selectedPipelineRun)}
           </p>
           <p className="run-meta">
-            Last checked at:{" "}
+            {t("Last checked at:")}{" "}
             {selectedPipelineRun?.status === "running"
-              ? "In progress"
+              ? t("In progress")
               : formatDate(selectedPipelineRun?.completed_at)}
           </p>
         </div>
@@ -3393,20 +3457,20 @@ function App() {
 
       <section className="stats-grid">
         <article className="stat-card">
-          <span>Projects</span>
+          <span>{t("Projects")}</span>
           <strong>{uniqueProjectCount}</strong>
         </article>
         <article className="stat-card">
-          <span>Assessments completed</span>
+          <span>{t("Assessments completed")}</span>
           <strong>{totalSubmissions}</strong>
         </article>
         <article className="stat-card">
-          <span>Last submission</span>
+          <span>{t("Last submission")}</span>
           <strong className="stat-card-relative-time">{formatRelativeSubmissionTime(lastSubmissionAt)}</strong>
         </article>
         <article className="stat-card">
-          <span>Reporting dashboards</span>
-          <strong>{isPowerBILoading && embeddedReports.length === 0 ? "Loading..." : embeddedReports.length}</strong>
+          <span>{t("Reporting dashboards")}</span>
+          <strong>{isPowerBILoading && embeddedReports.length === 0 ? t("Loading...") : embeddedReports.length}</strong>
         </article>
       </section>
 
@@ -3435,7 +3499,7 @@ function App() {
                   >
                     <div className="section-heading section-heading-inline section-heading-inline-top survey-preview-heading">
                       <div>
-                        <p className="eyebrow">Selected survey</p>
+                        <p className="eyebrow">{t("Selected survey")}</p>
                         <h2>{selectedSurvey.survey_name}</h2>
                         <p className="run-meta">{selectedSurvey.pipeline_version || "V3"}{surveySourceLabel(selectedSurvey) ? ` · ${surveySourceLabel(selectedSurvey)}` : ""}</p>
                       </div>
@@ -3444,25 +3508,25 @@ function App() {
                         className="secondary-button secondary-button-compact preview-hide-button"
                         onClick={() => setSelectedSurveyId(null)}
                       >
-                        Show as list
+                        {t("Show as list")}
                       </button>
                     </div>
 
                     <div className="detail-grid detail-grid-primary detail-grid-compact">
                       <div>
-                        <span>Total submissions</span>
+                        <span>{t("Total submissions")}</span>
                         <strong>{selectedSurvey.submission_count ?? 0}</strong>
                       </div>
                       <div>
-                        <span>Most recent activity</span>
+                        <span>{t("Most recent activity")}</span>
                         <strong>{formatDate(selectedSurvey.last_submission_at)}</strong>
                       </div>
                       <div>
-                        <span>Active enumerators</span>
-                        <strong>{uniqueEnumerators || "N/A"}</strong>
+                        <span>{t("Active enumerators")}</span>
+                        <strong>{uniqueEnumerators || t("N/A")}</strong>
                       </div>
                       <div>
-                        <span>Total entity types</span>
+                        <span>{t("Total entity types")}</span>
                         <strong>{entityTypeTotals}</strong>
                       </div>
                     </div>
@@ -3470,27 +3534,27 @@ function App() {
                     <div className="detail-section-block">
                       <div className="detail-grid detail-grid-secondary detail-grid-compact">
                         <div>
-                          <span>Project ref</span>
-                          <strong>{selectedSurvey.project_ref || "N/A"}</strong>
+                          <span>{t("Project ref")}</span>
+                          <strong>{selectedSurvey.project_ref || t("N/A")}</strong>
                         </div>
                         <div>
-                          <span>Assessor</span>
-                          <strong>{selectedSurvey.assessor || "N/A"}</strong>
+                          <span>{t("Assessor")}</span>
+                          <strong>{selectedSurvey.assessor || t("N/A")}</strong>
                         </div>
                         <div>
-                          <span>Client</span>
-                          <strong>{selectedSurvey.client || "N/A"}</strong>
+                          <span>{t("Client")}</span>
+                          <strong>{selectedSurvey.client || t("N/A")}</strong>
                         </div>
                         <div>
-                          <span>Country</span>
-                          <strong>{selectedSurvey.country || "N/A"}</strong>
+                          <span>{t("Country")}</span>
+                          <strong>{selectedSurvey.country || t("N/A")}</strong>
                         </div>
                         <div>
-                          <span>Phase</span>
-                          <strong>{selectedSurvey.phase || "N/A"}</strong>
+                          <span>{t("Phase")}</span>
+                          <strong>{selectedSurvey.phase || t("N/A")}</strong>
                         </div>
                         <div>
-                          <span>First submission</span>
+                          <span>{t("First submission")}</span>
                           <strong>{formatDate(selectedSurvey.first_submission_at)}</strong>
                         </div>
                       </div>
@@ -3499,7 +3563,7 @@ function App() {
                     <div className="module-insight-row">
                       {enabledModules.length > 0 ? (
                         <div className="module-strip">
-                          <span className="module-label">Add-ons</span>
+                          <span className="module-label">{t("Add-ons")}</span>
                           <div className="module-chips">
                             {enabledModules.map((moduleName) => (
                               <span key={moduleName} className="module-chip">
@@ -3510,16 +3574,16 @@ function App() {
                         </div>
                       ) : null}
                       <div className="insight-card">
-                        <span>Most target groups</span>
+                        <span>{t("Most target groups")}</span>
                         <strong>{mostTargetGroups}</strong>
                       </div>
                     </div>
 
                     <details className="activity-disclosure">
                       <summary>
-                        <span>Enumerator activities</span>
+                        <span>{t("Enumerator activities")}</span>
                         {dailySubmissionRows.length > 0 ? (
-                          <span className="scroll-hint">{dailySubmissionRows.length} active days</span>
+                          <span className="scroll-hint">{dailySubmissionRows.length} {t("active days")}</span>
                         ) : null}
                       </summary>
                       {dailySubmissionRows.length > 0 ? (
@@ -3527,20 +3591,20 @@ function App() {
                           <table className="aggregate-table">
                             <thead>
                               <tr>
-                                <th>Date</th>
-                                <th>Entity types</th>
-                                <th>Enumerators</th>
+                                <th>{t("Date")}</th>
+                                <th>{t("Entity types")}</th>
+                                <th>{t("Enumerators")}</th>
                               </tr>
                             </thead>
                             <tbody>
                               {dailySubmissionRows.map((item) => (
                                 <tr key={item.date}>
-                                  <td data-label="Date">{formatDateOnly(item.date)}</td>
-                                  <td data-label="Entity types">
-                                    {item.entityTypes.length > 0 ? item.entityTypes.join(", ") : "N/A"}
+                                  <td data-label={t("Date")}>{formatDateOnly(item.date)}</td>
+                                  <td data-label={t("Entity types")}>
+                                    {item.entityTypes.length > 0 ? item.entityTypes.join(", ") : t("N/A")}
                                   </td>
-                                  <td data-label="Enumerators">
-                                    {item.enumerators.length > 0 ? item.enumerators.join(", ") : "N/A"}
+                                  <td data-label={t("Enumerators")}>
+                                    {item.enumerators.length > 0 ? item.enumerators.join(", ") : t("N/A")}
                                   </td>
                                 </tr>
                               ))}
@@ -3548,7 +3612,7 @@ function App() {
                           </table>
                         </div>
                       ) : (
-                        <div className="table-empty">No daily counts available yet.</div>
+                        <div className="table-empty">{t("No daily counts available yet.")}</div>
                       )}
                     </details>
                   </section>
@@ -3560,9 +3624,9 @@ function App() {
                   {!selectedSurvey ? (
                     <div className="section-heading section-heading-inline section-heading-inline-top">
                       <div>
-                        <h2>Survey list</h2>
+                        <h2>{t("Survey list")}</h2>
                         <p>
-                          <span className="inline-instruction">Click on a project</span> to see more details.
+                          <span className="inline-instruction">{t("Click on a project")}</span> {t("to see more details.")}
                         </p>
                       </div>
                       <button
@@ -3574,14 +3638,14 @@ function App() {
                         }}
                         disabled={sortedSurveys.length === 0}
                       >
-                        Show details
+                        {t("Show details")}
                       </button>
                     </div>
                   ) : null}
 
                   <div className={`filter-row${selectedSurvey ? " survey-search-row-active" : ""}`}>
                     <div className="filter-heading">
-                      <span>Number of surveys: {sortedSurveys.length}</span>
+                      <span>{t("Number of surveys:")} {sortedSurveys.length}</span>
                     </div>
                     <input
                       id="survey-filter"
@@ -3591,17 +3655,17 @@ function App() {
                         setSurveyFilter(event.target.value);
                         setSelectedSurveyId(null);
                       }}
-                      placeholder="Search surveys"
-                      aria-label="Search surveys"
+                      placeholder={t("Search surveys")}
+                      aria-label={t("Search surveys")}
                     />
                     {!selectedSurvey ? (
                       <select
                         id="survey-phase-filter"
                         value={surveyPhaseFilter}
                         onChange={(event) => setSurveyPhaseFilter(event.target.value)}
-                        aria-label="Choose phase"
+                        aria-label={t("Choose phase")}
                       >
-                        <option value="">All phases</option>
+                        <option value="">{t("All phases")}</option>
                         {surveyPhaseOptions.map((phase) => (
                           <option key={phase} value={phase}>
                             {phase}
@@ -3612,11 +3676,11 @@ function App() {
                   </div>
 
                   {isLoading ? (
-                    <div className="table-empty">Loading surveys...</div>
+                    <div className="table-empty">{t("Loading surveys...")}</div>
                   ) : dashboard.surveys.length === 0 ? (
-                    <div className="table-empty">Run the pipeline to populate the survey list.</div>
+                    <div className="table-empty">{t("Run the pipeline to populate the survey list.")}</div>
                   ) : filteredSurveys.length === 0 ? (
-                    <div className="table-empty">No surveys match your search or phase selection.</div>
+                    <div className="table-empty">{t("No surveys match your search or phase selection.")}</div>
                   ) : (
                     <div className={`table-wrap${selectedSurvey ? " survey-name-list-wrap" : ""}`}>
                       <table className={selectedSurvey ? "survey-name-list-table" : undefined}>
@@ -3634,7 +3698,7 @@ function App() {
                                       className={`sort-button${isActive ? " sort-button-active" : ""}`}
                                       onClick={() => handleSort(column.key)}
                                     >
-                                      <span>{column.label}</span>
+                                      <span>{t(column.label)}</span>
                                       <span className="sort-indicator">{sortIndicator}</span>
                                     </button>
                                   </th>
@@ -3649,22 +3713,22 @@ function App() {
                               key={survey.id}
                               className={`survey-list-row${survey.id === selectedSurveyId ? " selected-row" : ""}`}
                               onClick={() => setSelectedSurveyId(survey.id)}
-                              title="Click to see the survey overview"
+                              title={t("Click to see the survey overview")}
                             >
-                              <td data-label="Survey">
+                              <td data-label={t("Survey")}>
                                 {survey.survey_name}
                                 {selectedSurvey && survey.pipeline_version === "V2" ? <span className="pipeline-version-badge" data-version="V2">V2</span> : null}
                                 {surveySourceLabel(survey) ? <span className="survey-source-label">{surveySourceLabel(survey)}</span> : null}
                               </td>
                               {!selectedSurvey ? (
                                 <>
-                                  <td data-label="Version">{survey.pipeline_version || "V3"}</td>
-                                  <td data-label="Project">{survey.project_ref || "N/A"}</td>
-                                  <td data-label="Country">{survey.country || "N/A"}</td>
-                                  <td data-label="Client">{survey.client || "N/A"}</td>
-                                  <td data-label="Phase">{survey.phase || "N/A"}</td>
-                                  <td data-label="Submissions">{survey.submission_count}</td>
-                                  <td data-label="Latest">{formatDate(survey.last_submission_at)}</td>
+                                  <td data-label={t("Version")}>{survey.pipeline_version || "V3"}</td>
+                                  <td data-label={t("Project")}>{survey.project_ref || t("N/A")}</td>
+                                  <td data-label={t("Country")}>{survey.country || t("N/A")}</td>
+                                  <td data-label={t("Client")}>{survey.client || t("N/A")}</td>
+                                  <td data-label={t("Phase")}>{survey.phase || t("N/A")}</td>
+                                  <td data-label={t("Submissions")}>{survey.submission_count}</td>
+                                  <td data-label={t("Latest")}>{formatDate(survey.last_submission_at)}</td>
                                 </>
                               ) : null}
                             </tr>
@@ -3674,7 +3738,7 @@ function App() {
                       {sortedSurveys.length > DASHBOARD_TABLE_PAGE_SIZE ? (
                         <div className="table-pagination">
                           <span>
-                            Page {activeSurveyPage} of {surveyPageCount} · {sortedSurveys.length} surveys
+                            {t("Page")} {activeSurveyPage} {t("of")} {surveyPageCount} · {sortedSurveys.length} {t("surveys")}
                           </span>
                           <div className="table-pagination-actions">
                             <button
@@ -3683,7 +3747,7 @@ function App() {
                               onClick={() => setSurveyPage((page) => Math.max(1, page - 1))}
                               disabled={activeSurveyPage === 1}
                             >
-                              Previous
+                              {t("Previous")}
                             </button>
                             <button
                               type="button"
@@ -3691,7 +3755,7 @@ function App() {
                               onClick={() => setSurveyPage((page) => Math.min(surveyPageCount, page + 1))}
                               disabled={activeSurveyPage === surveyPageCount}
                             >
-                              Next
+                              {t("Next")}
                             </button>
                           </div>
                         </div>
@@ -3709,28 +3773,28 @@ function App() {
             <article className="detail-card survey-split-panel">
               <section className="survey-split-column survey-split-column-list">
                 <div className="section-heading">
-                  <h2>Data files</h2>
+                  <h2>{t("Data files")}</h2>
                 </div>
 
                 <div className="filter-row">
                   <div className="filter-heading">
-                    <span>Number of entries: {sortedUploads.length}</span>
+                    <span>{t("Number of entries:")} {sortedUploads.length}</span>
                   </div>
                   <input
                     id="upload-filter"
                     type="text"
                     value={uploadFilter}
                     onChange={(event) => setUploadFilter(event.target.value)}
-                    placeholder="Search files"
-                    aria-label="Search files"
+                    placeholder={t("Search files")}
+                    aria-label={t("Search files")}
                   />
                   <select
                     id="upload-folder-filter"
                     value={uploadFolderFilter}
                     onChange={(event) => setUploadFolderFilter(event.target.value)}
-                    aria-label="Choose folder"
+                    aria-label={t("Choose folder")}
                   >
-                    <option value="">All folders</option>
+                    <option value="">{t("All folders")}</option>
                     {uploadFolderOptions.map((folder) => (
                       <option key={folder} value={folder}>
                         {folder}
@@ -3740,9 +3804,9 @@ function App() {
                 </div>
 
                 {uploadsWithFolders.length === 0 ? (
-                  <div className="table-empty">No uploads recorded yet.</div>
+                  <div className="table-empty">{t("No uploads recorded yet.")}</div>
                 ) : filteredUploads.length === 0 ? (
-                  <div className="table-empty">No files match your search or folder selection.</div>
+                  <div className="table-empty">{t("No files match your search or folder selection.")}</div>
                 ) : (
                   <div className="table-wrap">
                     <table>
@@ -3759,7 +3823,7 @@ function App() {
                                   className={`sort-button${isActive ? " sort-button-active" : ""}`}
                                   onClick={() => handleUploadSort(column.key)}
                                 >
-                                  <span>{column.label}</span>
+                                  <span>{t(column.label)}</span>
                                   <span className="sort-indicator">{sortIndicator}</span>
                                 </button>
                               </th>
@@ -3773,7 +3837,7 @@ function App() {
 
                           return (
                             <tr key={item.id} className="data-file-row">
-                              <td data-label="Project / file" className="upload-file-cell">
+                              <td data-label={t("Project / file")} className="upload-file-cell">
                                 <div className="upload-file-row">
                                   <span
                                     className={`upload-status-icon upload-status-icon-${statusDetails.tone}`}
@@ -3788,14 +3852,14 @@ function App() {
                                   </span>
                                 </div>
                               </td>
-                              <td data-label="Link">
+                              <td data-label={t("Link")}>
                                 {item.web_url ? (
                                   <DataFileButton item={item} />
                                 ) : (
-                                  "N/A"
+                                  t("N/A")
                                 )}
                               </td>
-                              <td data-label="Uploaded">{formatDate(item.uploaded_at)}</td>
+                              <td data-label={t("Uploaded")}>{formatDate(item.uploaded_at)}</td>
                             </tr>
                           );
                         })}
@@ -3804,7 +3868,7 @@ function App() {
                     {sortedUploads.length > DASHBOARD_TABLE_PAGE_SIZE ? (
                       <div className="table-pagination">
                         <span>
-                          Page {activeUploadPage} of {uploadPageCount} · {sortedUploads.length} entries
+                          {t("Page")} {activeUploadPage} {t("of")} {uploadPageCount} · {sortedUploads.length} {t("entries")}
                         </span>
                         <div className="table-pagination-actions">
                           <button
@@ -3813,7 +3877,7 @@ function App() {
                             onClick={() => setUploadPage((page) => Math.max(1, page - 1))}
                             disabled={activeUploadPage === 1}
                           >
-                            Previous
+                            {t("Previous")}
                           </button>
                           <button
                             type="button"
@@ -3821,7 +3885,7 @@ function App() {
                             onClick={() => setUploadPage((page) => Math.min(uploadPageCount, page + 1))}
                             disabled={activeUploadPage === uploadPageCount}
                           >
-                            Next
+                            {t("Next")}
                           </button>
                         </div>
                       </div>

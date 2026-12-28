@@ -96,3 +96,15 @@ test("overlapping focus and timer checks share a request and ignore disposed res
   assert.deepEqual(changes, []);
   assert.equal(requests, 1);
 });
+
+test("admin language changes apply without reloading access", async () => {
+  const events = [];
+  const monitor = createAccessMonitor({
+    user: restricted,
+    loadSession: async () => ({ authenticated: true, user: { ...restricted, preferredLanguage: "fr" } }),
+    onAccessChange: () => events.push("reload"),
+    onLanguageChange: (language) => events.push(language),
+  });
+  await monitor.check();
+  assert.deepEqual(events, ["fr"]);
+});
