@@ -2206,3 +2206,12 @@ tbody tr:hover,
   color: #173c36;
   font: inherit;
 }
+
+@media (min-width: 861px) {
+  .hero-copy-actions .language-select::after {
+    content: "";
+    height: 24px;
+    margin-inline: 5px 2px;
+    border-inline-end: 1px solid rgba(24, 60, 54, 0.32);
+  }
+}
