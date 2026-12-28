@@ -1,3 +1,4 @@
+import DashboardTabs from "./components/DashboardTabs";
 import { useTranslation } from "react-i18next";
 import { applyLanguage, languages, locale, serverMessage, t } from "./i18n";
 import LanguageSelect from "./components/LanguageSelect";
@@ -3481,18 +3482,7 @@ function App() {
       </section>
 
       <section className="tab-shell" ref={dashboardTabShellRef}>
-        <div className="tab-row">
-          {dashboardTabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              className={`tab-button${activeDashboardTab === tab.key ? " tab-button-active" : ""}`}
-              onClick={() => handleDashboardTabClick(tab.key)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <DashboardTabs tabs={dashboardTabs} activeKey={activeDashboardTab} onSelect={handleDashboardTabClick} />
 
         {activeDashboardTab === "surveys" ? (
           <section className="single-panel-grid">

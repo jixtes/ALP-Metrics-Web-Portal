@@ -688,6 +688,8 @@ select {
 }
 
 .tab-shell {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 18px;
 }
@@ -697,12 +699,14 @@ select {
 }
 
 .tab-row {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   gap: 10px;
 }
 
 .tab-button {
+  flex: none;
+  white-space: nowrap;
   min-height: 54px;
   padding: 0 20px;
   border-radius: 999px;
@@ -720,6 +724,49 @@ select {
   font-size: 0.92rem;
 }
 
+.tab-measurements {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  visibility: hidden;
+  overflow: hidden;
+}
+
+.tab-dropdown {
+  left: min(var(--more-offset), max(0px, 100% - 20rem));
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  width: min(20rem, 100%);
+  max-height: min(24rem, 50vh);
+  overflow-y: auto;
+  padding: 6px;
+  background: white;
+  border: 1px solid rgba(24, 60, 54, 0.12);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(24, 60, 54, 0.16);
+}
+
+.tab-option {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--accent);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.tab-option:hover,
+.tab-option[aria-pressed="true"] {
+  background: rgba(24, 60, 54, 0.09);
+  font-weight: 700;
+}
+
+.tab-button[aria-pressed="true"],
 .tab-button-active {
   border-color: rgba(24, 60, 54, 0.28);
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-soft) 100%);
